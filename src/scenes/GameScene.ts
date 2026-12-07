@@ -1696,17 +1696,18 @@ export class GameScene extends Phaser.Scene {
       }
     }
     const touch = this.registry.get("touch") as Set<string> | undefined;
+    const pad = this.registry.get("padHeld") as Set<string> | undefined;
     const down = (a: string, b: string) =>
       this.keys[a].isDown ||
       this.keys[b].isDown ||
-      !!touch?.has(b.toLowerCase());
+      !!touch?.has(b.toLowerCase()) || !!pad?.has(b.toLowerCase());
     const east = Number(down("D", "RIGHT")) - Number(down("A", "LEFT"));
     const south = Number(down("S", "DOWN")) - Number(down("W", "UP"));
     const len = Math.hypot(east, south);
     const sprint =
       !s.vehicle.driving &&
       len > 0 &&
-      (this.keys.SHIFT.isDown || touch?.has("sprint")) &&
+      (this.keys.SHIFT.isDown || touch?.has("sprint") || pad?.has("sprint")) &&
       p.stamina > 8;
     const energyCap = 100 - survivor.fatigue * 0.45;
     p.stamina = clamp(p.stamina + dt * (sprint ? -19 : 12), 0, energyCap);

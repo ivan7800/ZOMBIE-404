@@ -4,7 +4,8 @@ import Phaser from "phaser";
 import { setupDisplay } from "./ui/display";
 import { AudioDirector } from "./audio/AudioDirector";
 import { GameScene } from "./scenes/GameScene";
-import { clearGame, loadGame } from "./core/save.mjs";
+import { activeSlot, selectSlot, clearGame, loadGame } from "./core/save.mjs";
+import { setupGamepad } from "./ui/gamepad";
 import "./style.css";
 
 const element = <T extends HTMLElement>(id: string) =>
@@ -32,6 +33,8 @@ const scene = () => game.scene.getScene("GameScene") as GameScene;
 const audio = new AudioDirector();
 const touch = new Set<string>();
 game.registry.set("touch", touch);
+const padHeld = new Set<string>();
+game.registry.set("padHeld", padHeld);
 setupDisplay(game.registry);
 const overlay = element("overlay");
 const hud = element("hud");
@@ -55,9 +58,25 @@ const sound = element<HTMLButtonElement>("soundToggle");
 let menu = "title";
 let tab = "inventory";
 let ready = false;
+const saveSlot = element<HTMLSelectElement>("saveSlot");
+const saveSummary = element("saveSummary");
+function refreshSlots() {
+  const active = activeSlot();
+  saveSlot.value = String(active);
+  saveSlot.disabled = menu !== "title" && menu !== "dead";
+  for (const option of Array.from(saveSlot.options)) {
+    const slot = Number(option.value);
+    const saved = loadGame(undefined, slot);
+    option.textContent = `Partida ${slot} · ${saved ? (saved.gameOver ? "Finalizada" : "Día " + (saved.community?.day ?? 1)) : "Vacía"}`;
+  }
+  const saved = loadGame();
+  saveSummary.textContent = saved ? (saved.gameOver ? "La comunidad ha caído." : `${saved.mode === "free" ? "Supervivencia libre" : "Campaña"} · Día ${saved.community?.day ?? 1} · ${saved.difficulty ?? "survival"}`) : "Ranura libre. Las otras partidas no se modifican.";
+}
+saveSlot.addEventListener("change", () => { if (!saveSlot.disabled && !selectSlot(Number(saveSlot.value))) intro.textContent = "No se pudo seleccionar la ranura."; refreshMenu(); });
 function refreshMenu() {
   const inProgress = ["pause", "ending", "complete"].includes(menu);
   newGame.disabled = !ready;
+  refreshSlots();
   const saved = loadGame();
   continueGame.textContent =
     menu === "complete"
@@ -69,6 +88,7 @@ function refreshMenu() {
 }
 function showMenu(message: string, reason: string) {
   touch.clear();
+  padHeld.clear();
   audio.tension(0);
   menu = reason;
   subtitle.textContent =
@@ -420,6 +440,7 @@ window.addEventListener("keydown", (event) => {
 });
 window.addEventListener("blur", () => {
   touch.clear();
+  padHeld.clear();
   if (ready) scene().keysReset();
 });
 document.addEventListener("visibilitychange", () => {
@@ -432,6 +453,20 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => {
   if (ready && menu === "playing") scene().persist(false);
 });
+
+setupGamepad({
+  held: padHeld,
+  status: element("gamepadStatus"),
+  isPlaying: () => ready && menu === "playing",
+  action: name => scene().action(name),
+  menuRoot: () => document.querySelector<HTMLElement>("dialog[open]") ?? (menu !== "playing" ? overlay : null),
+  back: () => {
+    const panel = document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (panel) { panel.close(); scene().closePanel(); }
+    else if (["pause", "ending", "complete"].includes(menu) && !continueGame.disabled) continueGame.click();
+  },
+});
+refreshSlots();
 
 if (
   "serviceWorker" in navigator &&

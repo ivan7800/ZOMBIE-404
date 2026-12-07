@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## FOUNDATION III · en desarrollo
+
+- Mando estándar con movimiento, combate, interacción, coche, cuaderno y navegación de menús.
+- Tres ranuras independientes con recuperación de la ranura histórica y confirmación de sustitución.
+- Siete regresiones nuevas y ampliación de la prueba Chrome.
+
 ## FOUNDATION II · en desarrollo
 
 - Árbol de dependencias web aislado de Electron y sus herramientas.
