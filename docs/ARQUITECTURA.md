@@ -5,7 +5,7 @@
 | `src/main.ts` | Inicio de Phaser, estado del menú, cuaderno, acciones táctiles y registro del service worker |
 | `src/scenes/GameScene.ts` | Orquestación de la simulación, entrada, cámara isométrica, exterior e interiores |
 | `src/core/` | Reglas sin navegador para combate, visibilidad, navegación, instalaciones, logística, campaña, vehículo y guardados |
-| `src/art/actorAtlas.ts` | Atlas procedimental original. Paletas por personaje y rol, dos vistas con reflejo lateral y pasos animados |
+| `src/art/actorAtlas.ts` | Atlas procedimental original. Atlas nativo 48×64 con paletas y equipamiento individual, dos vistas con reflejo lateral y pasos animados |
 | `src/audio/AudioDirector.ts` | Ganancia global, persistencia de volumen, efectos sintetizados y ambiente filtrado |
 | `scripts/offline.mjs` | Genera el service worker desde los archivos reales de producción |
 | `scripts/play.mjs` | Sirve el build incluido por HTTP en loopback |

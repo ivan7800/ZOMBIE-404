@@ -44,3 +44,7 @@ Rastreador con paleta y silueta propias, cadencia de búsqueda más lenta e indi
 ## INFECTED III
 
 Blindado con casco y protección; Paciente cero con silueta pesada y paleta propia. Aviso de ataque, área objetivo fija y poses de ataque, además de estado textual y vida en HUD. Sin destellos nuevos.
+
+## Human & Infected HD — candidata
+
+Atlas nativo 48×64 (221 frames). Mantiene las 13 poses, dos vistas con espejo, escala lógica 48×64, ancla y claves. Equipamiento, siluetas y detalle de un píxel por identidad. Validación de CI y revisión visual de la candidata pendientes.

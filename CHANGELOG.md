@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## CINEMATIC DEFINITIVE · Human & Infected HD (candidata)
+
+- 221 fotogramas nativos a 48×64, siete supervivientes y diez infectados; se conserva el tamaño lógico y la selección de poses.
+- Refina contraste del terreno exterior sin modificar máscaras, caminos ni materiales.
+- Seis regresiones de atlas y arte nativo; CI pendiente.
+
 ## THE VALLEY III · No Man's Land (en desarrollo)
 
 - Fábrica industrial de alto riesgo, refugio oculto y caminos secundarios.

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ACTOR_WIDTH,ACTOR_HEIGHT,ACTOR_FRAMES,ACTOR_SCALE,ACTOR_PALETTES,actorPixels,paintHDActor} from '../src/art/hdActorArt.mjs';
+const ids=["aina","pau","laia","mar","nuria","elisenda","miquel","walker","runner","screecher","lurker","sleeper","crawler","tracker","armored","patient_zero","brute"];
+test('legacy actors and 13 poses preserved at 48x64 logical scale',()=>{assert.deepEqual(Object.keys(ACTOR_PALETTES),ids);assert.equal(ids.length*ACTOR_FRAMES,221);assert.equal(ACTOR_WIDTH*ACTOR_SCALE,24*2);assert.equal(ACTOR_HEIGHT*ACTOR_SCALE,32*2);});
+test('all actors visible, deterministic and within native frame',()=>{for(const id of ids)for(let v=0;v<13;v++){const g=actorPixels(id,v);assert.equal(g.length,64);assert.ok(g.every(r=>r.length===48));assert.ok(g.flat().filter(Boolean).length>250,id);assert.deepEqual(g,actorPixels(id,v));}});
+test('individual identities and walking phases differ',()=>{assert.equal(new Set(ids.map(id=>JSON.stringify(actorPixels(id,0)))).size,17);for(const id of ids)assert.ok(new Set(Array.from({length:13},(_,v)=>JSON.stringify(actorPixels(id,v)))).size>=(id==='crawler'?3:7),id);});
+test('native subpixel detail in all 221 poses',()=>{for(const id of ids)for(let v=0;v<13;v++){const g=actorPixels(id,v);let n=0;for(let y=0;y<64;y+=2)for(let x=0;x<48;x+=2)if(new Set([g[y][x],g[y][x+1],g[y+1][x],g[y+1][x+1]]).size>1)n++;assert.ok(n>=50,id+':'+v);}});
+test('painter reproduces every pixel',()=>{for(const id of ids)for(let v=0;v<13;v++){const g=Array.from({length:64},()=>Array(48).fill(null));paintHDActor({fillStyle:'',fillRect(x,y,w,h){assert.equal(h,1);for(let i=x;i<x+w;i++)g[y][i]=this.fillStyle;}},id,v);assert.deepEqual(g,actorPixels(id,v));}});
+test('invalid inputs rejected',()=>{for(const v of [-1,13,1.5,NaN])assert.throws(()=>actorPixels('aina',v),RangeError);assert.throws(()=>actorPixels('unknown',0),RangeError);});
