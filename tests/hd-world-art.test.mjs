@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HD_CELL,HD_DETAILS,HD_WORLD_ATLAS,worldArtSpec,hdDetailPixels,paintHDDetail} from '../src/art/hdWorldArt.mjs';
+test('eight unique deterministic native 128px assets',()=>{assert.equal(HD_DETAILS.length,8);const frames=HD_DETAILS.map(k=>{const g=hdDetailPixels(k);assert.equal(g.length,128);assert.ok(g.every(r=>r.length===128));assert.deepEqual(g,hdDetailPixels(k));assert.ok(g.flat().filter(Boolean).length>100);return JSON.stringify(g);});assert.equal(new Set(frames).size,8);});
+test('native subpixel detail, not nearest-neighbour scaling',()=>{for(const k of HD_DETAILS){const g=hdDetailPixels(k);let count=0;for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2)if(new Set([g[y][x],g[y][x+1],g[y+1][x],g[y+1][x+1]]).size>1)count++;assert.ok(count>=20,k);}});
+test('HD footprint fits original logical cell and foot',()=>{for(const k of HD_DETAILS){const g=hdDetailPixels(k);for(let y=0;y<128;y++)for(let x=0;x<128;x++)if(g[y][x])assert.ok(x>=40&&x<=92&&y>=78&&y<=106,k);}});
+test('HD painter preserves every pixel',()=>{for(const k of HD_DETAILS){const out=Array.from({length:128},()=>Array(128).fill(null));paintHDDetail({fillStyle:'',fillRect(x,y,w,h){assert.equal(h,1);for(let i=x;i<x+w;i++)out[y][i]=this.fillStyle;}},k);assert.deepEqual(out,hdDetailPixels(k));}});
+test('mixed atlas routing preserves logical screen size',()=>{for(const k of HD_DETAILS)assert.deepEqual(worldArtSpec('detail:'+k,'legacy',3),{key:HD_WORLD_ATLAS,scale:1.5});for(const k of ['tree:0','building:casa','floor:casa:0','detail:unknown','fixture:taller:1'])assert.deepEqual(worldArtSpec(k,'legacy',3),{key:'legacy',scale:3});assert.equal(HD_CELL*1.5,64*3);});
+test('invalid art rejected',()=>assert.throws(()=>hdDetailPixels('unknown'),RangeError));
