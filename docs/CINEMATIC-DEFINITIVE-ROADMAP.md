@@ -34,7 +34,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | --- | --- | --- |
 | 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Candidata aislada; integración y Chrome pendientes |
-| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I y Architecture II en candidata aislada; pendiente build y Chrome |
+| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I, Architecture II y Living Dead World III; candidata sin validar en Chrome |
 | 03 | Interiors Reborn: identidad y recorridos | Pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
@@ -62,3 +62,7 @@ Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixel
 ## WORLD REBORN II — Architecture
 
 18 edificios existentes con seis perfiles de materiales (piedra, chapa, madera, azulejo, hormigón y revoco). Nuevas juntas, vetas, oxidación, humedad, tejas y cubiertas mediante píxeles deterministas proyectados dentro de las caras originales. Las ventanas, puertas, accesorios y señales se mantienen por encima de las texturas de fachada. No cambian las dimensiones, anclas, mapas, colisiones ni guardados. Seis pruebas unitarias del nuevo módulo ejecutadas con Node 22: perfiles, límites, unicidad, determinismo, cubiertas, transferencia y entradas inválidas. Integración completa con Phaser y capturas de partida pendientes; CI aún bloqueado. No se publica ni se declara acabada la renovación exterior.
+
+## WORLD REBORN III — Living Dead World
+
+10 sprites ambientales reemplazados en el atlas real: encina, roble otoñal, pino, cuatro matorrales, farola, barricada y escombros. Cuatro estados de los campamentos existentes de Elisenda y Miquel reciben objetos narrativos diferenciados sin ocultar al NPC ni añadir interacciones. Se mantienen los identificadores, dimensiones de 64 px, anclas y posiciones del mundo. Seis pruebas unitarias ejecutadas con Node 22 sobre comandos de dibujo, determinismo, variedad, límites y validación de entradas. No se ha ejecutado Phaser ni validado visualmente en Chrome. Los vehículos, señales nuevas y expansión de atrezo quedan pendientes; main se conserva sin cambios. CI sigue bloqueado y no se declara completa la fase.

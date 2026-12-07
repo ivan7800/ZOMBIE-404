@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
+import { paintEnvironment, paintCampDetails } from "./environmentArt.mjs";
 import { facadeDetails, roofDetails, paintSurfaceDetails } from "./architectureArt.mjs";
 import { OUTDOOR_TERRAIN, paintOutdoorTerrain } from "./terrainArt.mjs";
 
@@ -174,48 +175,6 @@ function shadow(p: Pixels, w: number, y = 49) {
     [32 + w, y],
     [35, y + 5],
   ]);
-}
-function trees(p: Pixels, variant: number) {
-  shadow(p, 11);
-  p.line("#352f27", 32, 48, 32, 30, 3);
-  p.line("#736044", 33, 46, 34, 31);
-  const random = rng(variant + 361);
-  p.line("#5b503b", 32, 47, 27, 38, 2);
-  p.line("#7b6d4a", 34, 43, 39, 36);
-  for (let i = 0; i < 8; i++) p.box("#726243", 22 + random(20), 47 + random(4));
-  const leaves =
-    variant === 2
-      ? ["#182e2c", "#294840", "#3c6250", "#647960"]
-      : ["#23342d", "#394c36", "#556344", "#72794e"];
-  for (let i = 0; i < 4; i++) {
-    const y = 15 + i * 6;
-    const w = variant === 2 ? 6 + i * 2 : 8 + (i % 2) * 4;
-    const x = 31 + random(5) - 2;
-    p.poly(leaves[0], [
-      [x - w, y + 7],
-      [x - 4, y - 3],
-      [x + 3, y - 5],
-      [x + w, y + 4],
-      [x + w - 3, y + 11],
-      [x - 3, y + 13],
-    ]);
-    p.poly(leaves[1], [
-      [x - w + 1, y + 5],
-      [x - 3, y - 3],
-      [x + 3, y - 4],
-      [x + w - 3, y + 3],
-      [x + 2, y + 8],
-      [x - w + 3, y + 9],
-    ]);
-    p.line(leaves[2], x - w + 3, y + 4, x - 2, y - 1);
-    for (let n = 0; n < 19; n++)
-      p.box(
-        leaves[2 + random(2)],
-        x - 4 + random(9),
-        y + random(5),
-        1 + random(2),
-      );
-  }
 }
 // Window on the receding right façade; sill, glass, reflection and frame.
 function rightWindow(p: Pixels, x: number, y: number, width: number, height: number, lit = false) {
@@ -535,6 +494,7 @@ function fieldScene(p: Pixels, id: string, used: boolean) {
     p.slab(32,49,9,5,4,cedar);
     p.poly(used?"#555e4b":"#887d55",[[19,41],[30,31],[43,39],[32,47]]);
     p.line("#b1a77a",19,41,30,31);p.line("#665e43",30,31,43,39);
+    paintCampDetails(p,id,used);
     if(!used){
       p.box("#252d2a",43,41,6,9);p.box(id==="elisenda"?"#a5bba9":"#9d8760",43,39,6,7);
       p.box("#bf9976",44,34,4,5);p.box("#493e31",44,33,4,2);
@@ -836,15 +796,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
   for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite","elisenda","miquel"])
     for(const used of [false,true]) entries.push([`field:${id}:${Number(used)}`,p=>fieldScene(p,id,used)]);
-  for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>{
-    shadow(p,8,49);
-    const random=rng(123+v*917);
-    for(let i=0;i<18;i++){
-      const x=22+random(20),y=45+random(4),h=2+random(5);
-      p.line(["#526246","#817951","#344a38","#a38a59"][random(4)],x,y,x+(i%3-1),y-h);
-    }
-    for(let i=0;i<6;i++)p.box("#b09964",26+random(12),42+random(6));
-  }]);
+  for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>paintEnvironment(p,`scrub:${v}`)]);
   for (let v = 0; v < 3; v++) {
     entries.push([
       `stone-wall:${v}`,
@@ -863,7 +815,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
         p.box("#59694d", 26 + v * 3, 39, 4, 2);
       },
     ]);
-    entries.push([`tree:${v}`, (p) => trees(p, v)]);
+    entries.push([`tree:${v}`, (p) => paintEnvironment(p, `tree:${v}`)]);
   }
   for (let v = 0; v < 8; v++) entries.push([`car:${v}`, (p) => car(p, v)]);
   for (let v = 0; v < 4; v++)
@@ -874,36 +826,9 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
         `crate:${kind}:${Number(used)}`,
         (p) => container(p, kind, used),
       ]);
+  for (const kind of ["lamp", "barrier", "rubble"])
+    entries.push([kind, p => paintEnvironment(p, kind)]);
   entries.push(
-    [
-      "lamp",
-      (p) => {
-        shadow(p, 5);
-        p.line(tin[0], 31, 48, 31, 23, 2);
-        p.line(tin[3], 32, 46, 32, 23);
-        p.line(tin[2], 31, 23, 39, 23, 2);
-        p.box(amber, 37, 25, 4, 2);
-      },
-    ],
-    [
-      "barrier",
-      (p) => {
-        shadow(p, 10);
-        p.line(cedar[0], 25, 38, 25, 49, 2);
-        p.line(cedar[0], 39, 43, 39, 54, 2);
-        p.line(cedar[2], 22, 40, 41, 49, 2);
-        p.line(amber, 24, 41, 28, 43);
-        p.line(amber, 34, 46, 38, 48);
-      },
-    ],
-    [
-      "rubble",
-      (p) => {
-        shadow(p, 8);
-        p.slab(30, 50, 5, 3, 3, stone);
-        p.slab(36, 48, 3, 2, 2, tin);
-      },
-    ],
     [
       "garden",
       (p) => {
