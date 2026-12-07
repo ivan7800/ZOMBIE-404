@@ -9,6 +9,7 @@ import {
   shotTargets,
 } from "../core/arsenal.mjs";
 import { buildActorAtlas } from "../art/actorAtlas";
+import { stereoPan } from "../core/audioMix.mjs";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
 import { worldArtSpec } from "../art/hdWorldArt.mjs";
@@ -1592,7 +1593,7 @@ export class GameScene extends Phaser.Scene {
           recalc: 0,
         });
       }
-      this.game.events.emit("sound", "scream");
+      this.game.events.emit("sound", "scream", stereoPan(iso(z.x,z.y).x,iso(pos.x,pos.y).x));
       this.flash("Un chillador ha dado la alarma.", 1800);
       break;
     }
@@ -1942,7 +1943,7 @@ export class GameScene extends Phaser.Scene {
         this.heardAt = { ...pos };
       }
       if (this.moving && s.time - this.lastFootstep > (sprint ? 0.24 : 0.39)) {
-        this.game.events.emit("sound", s.inside ? "step-indoor" : "step");
+        this.game.events.emit("sound", s.inside ? "step-indoor" : this.roads.has(`${Math.floor(pos.x)},${Math.floor(pos.y)}`) ? "step-road" : "step-grass");
         this.lastFootstep = s.time;
       }
     }

@@ -165,9 +165,12 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#place').textContent.toLowerCase().includes('taller')"),"interior rendered");
   await sleep(350);
   await capture("03-taller");
+  // Exercise independent audio levels and their persistence without requiring speakers.
   // Exercise visual settings live while the pause menu is open.
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"visual settings pause");
+  await evaluate("(()=>{for(const [id,value] of [['music',23],['ambience',61],['effects',84]]){const e=document.querySelector('#mix-'+id);e.value=String(value);e.dispatchEvent(new Event('input'));}})()");
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('zombie404-mix-v1'))"),{music:.23,ambience:.61,effects:.84});
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='off';e.dispatchEvent(new Event('input'));})()");
   await wait(()=>evaluate("document.querySelector('.scene-lighting').hidden"),"lighting disabled immediately");
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='full';e.dispatchEvent(new Event('input'));const w=document.querySelector('#screen-weather');w.checked=false;w.dispatchEvent(new Event('input'));})()");
@@ -176,6 +179,7 @@ try {
   await evaluate("(()=>{const w=document.querySelector('#screen-weather');w.checked=true;w.dispatchEvent(new Event('input'));const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.time=180;localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
   await wait(ready,"night storm reload");
+  assert.deepEqual(await evaluate("['music','ambience','effects'].map(k=>document.querySelector('#mix-'+k).value)"),["23","61","84"]);
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"night storm");
   await sleep(350);
