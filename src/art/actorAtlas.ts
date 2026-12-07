@@ -62,7 +62,7 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   const lean = runner ? 2 : walker ? 1 : 0;
   const headY = (brute ? 2 : lurker ? 9 : runner ? 6 : 4) + bob;
   const torsoY = (brute ? 11 : 12) + bob;
-  const shoulder = brute ? 4 : 6;
+  const shoulder = brute ? 3 : runner ? 7 : 6;
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -118,6 +118,15 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
     rect("#5c5540", 9, torsoY + 3, 6, 6);
     rect("#a58e65", 10, torsoY + 3, 4, 2);
     rect("#85734e", 10, torsoY + 7, 4, 1);
+  }
+  if (infected) {
+    // Torn fabrics and asymmetrical contours, independent of blood effects.
+    rect(ink, shoulder, torsoY+9, 2, 2);
+    rect("#777c68", shoulder+3, torsoY+5, 2, 1);
+    rect(dark, 13, 23, 3, 2);
+    if(brute){rect(ink,2,torsoY+4,4,8);rect(cloth,3,torsoY+5,3,5);rect(light,4,torsoY+3,3,2);}
+    if(runner){rect(ink,7,torsoY+7,2,5);rect(skin,18,torsoY+6,3,4);}
+    if(lurker){rect(dark,5,headY+1,4,5);rect(ink,7,torsoY+3,3,6);}
   }
   if (screecher) {
     rect(ink, headX + 4, headY + 5, 4, 4);

@@ -12,3 +12,7 @@ El arte sigue siendo estilizado y de escala pequeña. Una dirección realista co
 ## REBORN I · arte original integrado
 
 Texturas de suelo con hojarasca, musgo, grietas y charcos; fachadas con ventanas, canalizaciones, detalles de gasolinera, masía y centro de investigación. Vegetación baja y mobiliario diferenciado. Los cuatro hallazgos del valle tienen sprites propios (ambulancia, furgón, caseta y generador), con estados de saqueo. Núria dispone de paleta y silueta individual. El atlas mantiene las posiciones de reposo y ataque y suma cuatro poses intermedias de marcha. Las colisiones, coordenadas, recursos y guardados siguen siendo los originales. Las capturas de Chrome se almacenan en los artefactos de CI. Esta es una primera pasada artística, no una certificación de calidad visual final.
+
+## Cinematic Darkness · segunda pasada
+
+Cuatro frentes meteorológicos deterministas (lluvia, temporal, niebla, claro) con interpolación, iluminación y ambiente sonoro. Niebla en capas suaves, sombras de contacto y proyección estilizada, haz con dispersión limitada por obstáculos y siete perfiles de interior. Efectos atmosféricos regulables, presupuesto de partículas, sin relámpagos ni destellos meteorológicos y respeto al movimiento reducido. La meteorología es audiovisual: no modifica IA, daño, velocidad ni formato de guardado.

@@ -22,6 +22,7 @@
       <section id="hud" aria-label="Estado de la expedición" hidden>
         <div class="mission">
           <span id="place"></span>
+          <div id="climate" aria-label="Condiciones ambientales"></div>
           <div id="objective"></div>
         </div>
         <div class="vitals">
@@ -161,6 +162,7 @@
                 </select>
               </label>
               <div class="display-switches">
+                <label><input id="screen-weather" type="checkbox" checked /> Clima visual</label>
                 <label><input id="screen-crt" type="checkbox" /> CRT</label>
                 <label><input id="screen-grain" type="checkbox" /> Grano</label>
                 <label

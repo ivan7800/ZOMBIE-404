@@ -9,7 +9,7 @@ export function setupDisplay(registry: Phaser.Data.DataManager) {
   const root = document.querySelector<HTMLElement>("#app")!;
   const brightness = get("brightness");
   const intensity = get("intensity");
-  const switches = ["crt", "grain", "vignette", "blood", "motion"] as const;
+  const switches = ["crt", "grain", "vignette", "blood", "motion", "weather"] as const;
   const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const key = "zombie404-display-v1";
   try {
@@ -58,6 +58,7 @@ export function setupDisplay(registry: Phaser.Data.DataManager) {
     );
     registry.set("blood", get("blood").checked);
     registry.set("lighting", lighting.value);
+    registry.set("weatherEffects", get("weather").checked);
   };
   const save = () => {
     apply();

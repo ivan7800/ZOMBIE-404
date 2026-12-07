@@ -717,3 +717,6 @@ dialog {
 #overlay .save-settings select { border-left:3px solid #bba06a; }
 .screen-still #overlay button, .screen-still dialog button, .screen-still .field-bar button { transition:none; transform:none; }
 @media (prefers-reduced-motion: reduce) { #overlay button,dialog button,.field-bar button { transition:none; transform:none !important; } }
+
+#climate { color:#b9c9b9; font-size:.62rem; letter-spacing:.075em; margin-top:.3rem; line-height:1.35; }
+@media (max-width:600px) { #climate { font-size:.55rem; letter-spacing:.025em; } }

@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## Cinematic Darkness
+
+Seis regresiones sobre clima, límites, iluminación interior, sombras y presupuesto. Chrome comprueba cambios de iluminación en pausa, persistencia de clima visual y capturas nocturna/niebla mediante guardados de prueba. No se afirma medición de FPS o inspección artística manual.
+
 ## VISUAL OVERHAUL I · Tierra Muerta Reborn
 
 Cuatro pruebas de selección de poses y decoración determinista. La prueba Chrome captura menú, Can Lluc y un taller cargado desde un guardado de prueba después de comprobar el recorrido normal y la recuperación offline. El workflow conserva las capturas como artefacto. La prueba de captura no certifica por sí sola el acabado artístico ni la tasa de FPS.
