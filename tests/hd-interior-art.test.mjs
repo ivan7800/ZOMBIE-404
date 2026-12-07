@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HD_FIXTURE_IDS,hdFixturePixels,paintHDFixture} from '../src/art/hdInteriorArt.mjs';
+import {INTERIOR_FIXTURES} from '../src/art/interiorArt.mjs';
+import {HD_WORLD_ATLAS,HD_DETAILS,worldArtSpec} from '../src/art/hdWorldArt.mjs';
+import {HD_BUILDINGS} from '../src/art/hdArchitecture.mjs';
+import {atlasLayout} from '../src/art/atlasLayout.mjs';
+test('44 furniture IDs route HD and workshop car is retained',()=>{assert.equal(HD_FIXTURE_IDS.length,44);for(const [site,kinds] of Object.entries(INTERIOR_FIXTURES))for(let v=0;v<3;v++)assert.deepEqual(worldArtSpec('fixture:'+site+':'+v,'legacy',3),{key:kinds[v]==='car'?'legacy':HD_WORLD_ATLAS,scale:kinds[v]==='car'?3:1.5});});
+test('all furniture unique, native and deterministic',()=>{const frames=[];for(const name of HD_FIXTURE_IDS){const [,s,v]=name.split(':');const g=hdFixturePixels(s,+v);assert.equal(g.length,128);assert.ok(g.every(r=>r.length===128));assert.deepEqual(g,hdFixturePixels(s,+v));assert.ok(g.flat().filter(Boolean).length>250,name);let n=0;for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2)if(new Set([g[y][x],g[y][x+1],g[y+1][x],g[y+1][x+1]]).size>1)n++;assert.ok(n>=50,name);frames.push(JSON.stringify(g));}assert.equal(new Set(frames).size,44);});
+test('footprint and painter preserved',()=>{for(const name of HD_FIXTURE_IDS){const [,s,v]=name.split(':');const g=hdFixturePixels(s,+v),out=Array.from({length:128},()=>Array(128).fill(null));paintHDFixture({fillStyle:'',fillRect(x,y,w,h){assert.equal(h,1);for(let i=x;i<x+w;i++){assert.ok(i>=34&&i<=94&&y>=30&&y<=110,name);out[y][i]=this.fillStyle;}}},s,+v);assert.deepEqual(out,g);}});
+test('full mixed atlas has 70 frames within 4096 limit and 5MB RGBA budget',()=>{const names=[...HD_DETAILS.map(k=>'detail:'+k),...Object.keys(HD_BUILDINGS).map(k=>'building:'+k),...HD_FIXTURE_IDS];assert.equal(names.length,70);const l=atlasLayout(names,128,128,8);assert.equal(l.width,1040);assert.equal(l.height,1170);assert.ok(l.width*l.height*4<5_000_000);});
+test('invalid inputs and reserved workshop car fail closed',()=>{for(const [s,v] of [['unknown',0],['taller',1],['casa',3],['casa',.5]])assert.throws(()=>hdFixturePixels(s,v),RangeError);});
