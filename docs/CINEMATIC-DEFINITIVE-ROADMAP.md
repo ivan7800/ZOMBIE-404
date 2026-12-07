@@ -35,7 +35,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | 00 | Recovery: CI, candidatas y migraciones | Runner recuperado; main pasa CI y Pages |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Integrado y validado en main; revisión visual manual pendiente |
 | 02 | World Reborn: terreno, arquitectura, exteriores | I–III desplegadas; IV en validación independiente |
-| 03 | Interiors Reborn: identidad y recorridos | Pendiente |
+| 03 | Interiors Reborn: identidad y recorridos | Candidata I: mobiliario; CI pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
 | 06 | Can Lluc Reborn: comunidad y refugio | Pendiente |
@@ -71,3 +71,11 @@ Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixel
 
 - El PR #16 fue fusionado externamente en main (cd862f4d3288925d2cbead55082bece11b513e20). Run 47907576187: build, Chrome offline y deploy exitosos. Incluye la cadena #13–15 y arte hasta Living Dead World III. Run previo 47907546560 (6e109d26): 172 tests, cinco rutas y build correctos, Chrome falló por timeout 'pause infected fixture' después de la donación a Elisenda. Probe 47907546644 exitoso. No se conoce la causa exacta del startup_failure original. No se declara resuelto definitivamente el fallo intermitente.
 - Se replica Forgotten Roads IV desde cc4d6bfa en una rama nueva basada en la main publicada. 30 fotogramas de vehículos y suministros; se conservan nombres, estados y anclas. Los seis tests específicos deben pasar en CI. Se refuerza el helper Escape con foco y dos frames, y se exige cierre del diálogo antes de pausar; se mantiene entrada de teclado genuina y todas las aserciones. No se fusiona hasta comprobar los resultados de esta candidata. Sin cambios de facturación. Interiors Reborn se difiere hasta validar esta línea base.
+
+## INTERIORS REBORN I — objetos y memoria
+
+Base b75a7828, PR #17 fusionado tras run 47908955649 exitoso: 178 pruebas, cinco rutas, build y Chrome offline. El deploy de main 47909864871 está todavía en curso al preparar esta candidata. 44 dibujos nuevos de mobiliario para las 15 localizaciones (45 slots existentes, uno conserva el vehículo del taller). Camas hospitalarias, sofás, televisor CRT, mesas, armarios, estanterías, maquinaria, consolas, radios, equipaje y objetos litúrgicos. Sin alterar mapas, posiciones, colisiones, anclas ni nombres de frames. Comprobaciones en el aislado JavaScript: 44 dibujos únicos, determinismo, límites de celda, entradas inválidas y correspondencia con los 15 identificadores de atlas. Se añaden seis tests Node para CI; no se afirma que se hayan ejecutado en Node ni en Phaser aún. No hay cambio de resolución nativa ni de recorridos. No fusionar hasta CI completo y despliegue estable de la base.
+
+### Corrección de QA de Interiors Reborn I
+
+Run 47910771379: 183/184 tests aprobados. Falló el mínimo de diez comandos de cuatro dibujos (sofá, dos maletas y centrifugadora). Se incorporan costuras, apoyos, cierres y controles; se mantiene intacto el test original. Verificados en aislado JS los 44 dibujos, determinismo, límites y mínimo exigido. Node y Chrome pendientes del siguiente CI. El deploy de Forgotten Roads 47909864871 terminó correctamente. Se pospone Silent Rooms hasta validar esta corrección.
