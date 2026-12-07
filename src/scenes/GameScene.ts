@@ -48,7 +48,7 @@ import {
   switchSurvivor,
   upgrade,
 } from "../core/community.mjs";
-import { visualProps } from "../core/visuals.mjs";
+import { visualProps, actorAnimationFrame, sceneryAccent } from "../core/visuals.mjs";
 import {
   MAP_SIZE,
   TILE_H,
@@ -1987,6 +1987,14 @@ export class GameScene extends Phaser.Scene {
       const tree = this.newArt(`tree:${(x * 3 + y * 5) % 3}`, screen.x, atY);
       this.outdoor.push(tree.setScale(PIXEL * (0.78 + ((x * y) % 4) * 0.07)));
     }
+    // Low grass and autumn scrub are visual-only and kept clear of objectives.
+    for(const {x,y,screen} of this.staticTiles) {
+      const center={x:x+0.5,y:y+0.5};
+      const accent=sceneryAccent(x,y);
+      if(accent === null || this.roads.has(`${x},${y}`) || this.blocked.has(`${x},${y}`) || !separated(center,1.3)) continue;
+      this.outdoor.push(this.newArt(`scrub:${accent}`,screen.x,screen.y+originY)
+        .setScale(PIXEL*0.66).setDepth(1));
+    }
     for (const prop of this.worldProps) {
       const { x, y } = prop;
       const point = { x: x + 0.5, y: y + 0.5 };
@@ -2169,15 +2177,15 @@ export class GameScene extends Phaser.Scene {
       }
     }
     for (const event of fieldEvents as FieldEvent[]) {
-      if (s.fieldEvents.includes(event.id)) continue;
+      const used=s.fieldEvents.includes(event.id);
       const point = iso(event.x, event.y);
       this.art(
         `find:${event.id}`,
-        "crate:materials:0",
+        `field:${event.id}:${Number(used)}`,
         point.x,
         point.y + originY,
       );
-      this.marker(point.x, point.y + originY + 5, 0x94cad1);
+      if (!used) this.marker(point.x, point.y + originY + 5, 0x94cad1);
     }
     const car = iso(s.vehicle.x, s.vehicle.y);
     const angle = s.vehicle.angle;
@@ -2494,7 +2502,7 @@ export class GameScene extends Phaser.Scene {
       {
         key: "survivor",
         position: player,
-        palette: ["aina", "pau", "laia", "mar"].includes(active.id)
+        palette: ["aina", "pau", "laia", "mar", "nuria"].includes(active.id)
           ? active.id
           : "aina",
         intent: undefined,
@@ -2518,13 +2526,7 @@ export class GameScene extends Phaser.Scene {
       const moving = isPlayer
         ? this.moving
         : !!actor.intent && actor.intent.until > this.state.time;
-      const walk = moving
-        ? 1 +
-          (Math.floor(
-            this.visualClock * 7 + (isPlayer ? 0 : actor.position.x),
-          ) %
-            2)
-        : 0;
+      const phase = Math.floor(this.visualClock * 9 + (isPlayer ? 0 : actor.position.x));
       const destination = actor.intent?.destination;
       const back = isPlayer
         ? this.back
@@ -2550,11 +2552,7 @@ export class GameScene extends Phaser.Scene {
         .setFrame(
           actor.palette +
             ":" +
-            (isPlayer && this.attackPulse > 0
-              ? back
-                ? 7
-                : 6
-              : walk + (back ? 3 : 0)),
+            actorAnimationFrame(back, moving, isPlayer && this.attackPulse > 0, phase),
         )
         .setPosition(Math.round(at.x), Math.round(y))
         .setDepth(this.artDepth(y))

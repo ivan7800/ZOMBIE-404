@@ -2,12 +2,13 @@ import Phaser from "phaser";
 
 const width = 24;
 const height = 32;
-const frames = 8;
+const frames = 12;
 const palettes = {
   aina: ["#264747", "#4f8882", "#a9c2a6", "#583e33", "#d0a284"],
   pau: ["#553d2d", "#9d6a41", "#d4ad68", "#3a3129", "#c29a77"],
   laia: ["#423449", "#805669", "#c08d96", "#29232e", "#d09a80"],
   mar: ["#334939", "#72804b", "#a8ab6e", "#4c352b", "#bc936b"],
+  nuria: ["#343f54", "#596b87", "#a4b7bc", "#49392e", "#c79c7c"],
   walker: ["#354438", "#586d50", "#879169", "#3a3b2f", "#a1a47b"],
   runner: ["#57362f", "#955241", "#c47855", "#442e2c", "#a79371"],
   screecher: ["#483037", "#865667", "#c5928e", "#502a33", "#cab58a"],
@@ -31,6 +32,9 @@ export function buildActorAtlas(textures: Phaser.Textures.TextureManager) {
         y = row * height;
       texture.context.save();
       texture.context.translate(x, y);
+      texture.context.beginPath();
+      texture.context.rect(0,0,width,height);
+      texture.context.clip();
       paintActor(texture.context, id, frame);
       texture.context.restore();
       texture.add(id + ":" + frame, 0, x, y, width, height);
@@ -51,9 +55,9 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   const screecher = id === "screecher",
     lurker = id === "lurker";
   const infected = brute || runner || walker || screecher || lurker;
-  const back = (frame >= 3 && frame <= 5) || frame === 7;
-  const attack = frame >= 6;
-  const step = attack ? 1 : [0, -2, 2][frame % 3];
+  const back = (frame >= 3 && frame <= 5) || frame === 7 || frame >= 10;
+  const attack = frame === 6 || frame === 7;
+  const step = attack ? 1 : frame >= 8 ? (frame % 2 ? 1 : -1) : [0, -2, 2][frame % 3];
   const bob = step === 0 ? 0 : 1;
   const lean = runner ? 2 : walker ? 1 : 0;
   const headY = (brute ? 2 : lurker ? 9 : runner ? 6 : 4) + bob;
@@ -90,6 +94,15 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   }
   rect("#3c352e", 8, 21, 9, 2);
   rect("#b3916b", 13, 21, 2, 1);
+  rect(dark, 10, 23, 2, 3);
+  rect(light, 8, 24, 1, 2);
+  rect("#72746b", 15, 26, 2, 1);
+  if (!infected && !back) {
+    rect(dark, 11, torsoY + 2, 1, 6);
+    rect("#9a8d69", 9, torsoY + 6, 2, 3);
+    rect(ink, 15, torsoY + 7, 3, 4);
+    rect("#727e75", 16, torsoY + 8, 1, 2);
+  }
 
   const headX = 8 + lean;
   rect(ink, headX, headY, 8, 9);
@@ -123,6 +136,13 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   } else if (id === "laia") {
     rect(hair, headX - 2, headY + 2, 3, 8);
     rect(light, 10, torsoY + 3, 2, 5);
+  } else if (id === "nuria") {
+    rect("#273438", headX-1, headY+2, 2, 4);
+    rect("#273438", headX+7, headY+2, 2, 4);
+    rect("#647d83", headX, headY-1, 7, 1);
+    rect("#353b3a", 9, torsoY+4, 4, 5);
+    rect("#a9bc98", 10, torsoY+5, 2, 1);
+    rect("#2c3539", 10, torsoY+1, 1, 3);
   } else if (id === "mar") {
     rect(ink, 7, torsoY + 3, 3, 6);
     rect(light, 7, torsoY + 2, 1, 2);

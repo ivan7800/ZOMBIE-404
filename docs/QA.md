@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## VISUAL OVERHAUL I · Tierra Muerta Reborn
+
+Cuatro pruebas de selección de poses y decoración determinista. La prueba Chrome captura menú, Can Lluc y un taller cargado desde un guardado de prueba después de comprobar el recorrido normal y la recuperación offline. El workflow conserva las capturas como artefacto. La prueba de captura no certifica por sí sola el acabado artístico ni la tasa de FPS.
+
 ## FOUNDATION III · mandos y ranuras
 
 Siete nuevas regresiones verifican zona muerta, flancos, desconexión, navegación, aislamiento y recuperación de ranuras. La prueba Chrome simula un mando estándar a través de Gamepad API para continuar, mover y pausar, y comprueba la selección de ranuras. No equivale a conectar un mando físico. Los guardados v1/v2 siguen recuperables desde la ranura 1. No se declaran resueltas las alertas de escritorio.

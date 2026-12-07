@@ -8,3 +8,7 @@ La vista 2.5D combina sprites pixelados originales con escenarios procedimentale
 - Phaser 3.90.0 se redistribuye en el bundle bajo licencia MIT. Las familias Barlow Condensed e IBM Plex Mono se incluyen localmente bajo SIL Open Font License 1.1. Las licencias están en `public/licenses/` y en `dist/licenses/`.
 
 El arte sigue siendo estilizado y de escala pequeña. Una dirección realista con animación más extensa y oclusión por geometría de edificios sigue pendiente.
+
+## REBORN I · arte original integrado
+
+Texturas de suelo con hojarasca, musgo, grietas y charcos; fachadas con ventanas, canalizaciones, detalles de gasolinera, masía y centro de investigación. Vegetación baja y mobiliario diferenciado. Los cuatro hallazgos del valle tienen sprites propios (ambulancia, furgón, caseta y generador), con estados de saqueo. Núria dispone de paleta y silueta individual. El atlas mantiene las posiciones de reposo y ataque y suma cuatro poses intermedias de marcha. Las colisiones, coordenadas, recursos y guardados siguen siendo los originales. Las capturas de Chrome se almacenan en los artefactos de CI. Esta es una primera pasada artística, no una certificación de calidad visual final.

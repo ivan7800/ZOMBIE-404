@@ -40,6 +40,13 @@ jobs:
         run: npm run check
       - name: Chrome smoke test (production build and offline)
         run: npm run qa:browser
+      - name: Upload visual QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-qa-${{ github.run_id }}
+          path: qa-artifacts/*.png
+          if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
