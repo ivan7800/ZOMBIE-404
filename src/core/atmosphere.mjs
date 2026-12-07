@@ -87,6 +87,14 @@ export function cinematicLight(seconds, enabled=true) {
   const w=enabled?weatherAt(seconds):{fog:0,cloud:0};
   return {...base,shade:Math.min(0.7,base.shade+w.cloud*0.09),haze:Math.min(0.26,base.haze+w.fog*0.11)};
 }
+// Display-only grading. Never modify lightStrength(), stealth or the simulation clock.
+export function nightPresentation(base,time,inside=false){
+ const t=Number.isFinite(time)?time:102;
+ const dark=inside?0:Math.max(0,Math.min(1,(.54-lightStrength(t))/.38));
+ const shade=Math.max(0,Math.min(.62,base.shade-dark*.095));
+ return {...base,shade,vignette:inside?.055:.035+dark*.07,lampPower:.16+dark*.66,playerFill:.48+dark*.12};
+}
+
 const ROOM_LIGHTS=Object.freeze({
   fabrica:{tint:"#202c2e",shade:0.54,haze:0.06,color:"#b9c9b8",accent:"#d7a367",power:0.58},
   refugio_oculto:{tint:"#312b20",shade:0.32,haze:0.025,color:"#edce95",accent:"#afc5a4",power:0.72},

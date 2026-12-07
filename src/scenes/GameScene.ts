@@ -10,6 +10,7 @@ import {
 } from "../core/arsenal.mjs";
 import { buildActorAtlas, ACTOR_SCALE } from "../art/actorAtlas";
 import {eyeFrame,eyeLevel} from "../art/infectedEyes.mjs";
+import {buildHordeIndex,hordeNeighbors,recruitHorde} from "../core/hordeCoordination.mjs";
 import {voiceFamily,voiceSpatial,voiceVariant} from "../core/infectedVoice.mjs";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
@@ -26,7 +27,7 @@ import {
   pickupEquipment,
 } from "../core/equipment.mjs";
 import { packResource, depositBackpack } from "../core/logistics.mjs";
-import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
+import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget, nightPresentation } from "../core/atmosphere.mjs";
 import { fieldEvents, resolveFieldEvent, fieldEventVisible } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
 import { infectedProfile, sleeping, shouldWake, nearbyAlert, advanceInvestigation, stealthVisibility, movementNoise, noiseLabel, groupSeparation, eliteProfile, startEliteAttack, elitePhase, eliteCanHit, eliteDamage, interruptElite, claimEliteReward } from "../core/infected.mjs";
@@ -372,6 +373,8 @@ export class GameScene extends Phaser.Scene {
   private nextVoiceAt=0;
   private voiceCooldown=new WeakMap<Zombie,number>();
   private alertCooldown = new WeakMap<Zombie, number>();
+  private hordeCooldown=new WeakMap<Zombie,number>();
+  private nextHordeSignalAt=0;
   private heardAt: Position | null = null;
   private attackCd = 0;
   private aim: Position | null = null;
@@ -495,6 +498,8 @@ export class GameScene extends Phaser.Scene {
     this.nextVoiceAt=0;
     this.voiceCooldown=new WeakMap();
     this.alertCooldown = new WeakMap();
+    this.hordeCooldown=new WeakMap();
+    this.nextHordeSignalAt=0;
     this.sprinting = false;
     this.moving = false;
     this.staggered = new WeakMap();
@@ -1588,6 +1593,7 @@ export class GameScene extends Phaser.Scene {
     const pos = s.inside ?? s.player;
     const diff = DIFFICULTIES[s.difficulty];
     const threats = this.enemies();
+    const hordeIndex=buildHordeIndex(threats);
     this.infectedVoices(threats,pos,blocked);
     const darkness = lightStrength(s.time) < 0.34;
     const lit = this.torch && !s.vehicle.driving && (darkness || !!s.inside);
@@ -1638,6 +1644,14 @@ export class GameScene extends Phaser.Scene {
         this.flash("Un infectado dormido se ha levantado.",1600);
       }
       const stimulus = sight ? pos : heard ? this.heardAt : null;
+      // Direct witnesses rally nearby idle infected, never relay an alert recursively.
+      // Special runner/screecher signals retain their original behavior.
+      if(sight&&z.role!=="runner"&&z.role!=="screecher"&&s.time>=this.nextHordeSignalAt&&(this.hordeCooldown.get(z)??0)<=s.time){
+        this.hordeCooldown.set(z,s.time+6);
+        const recruits=recruitHorde(hordeIndex,z,pos,{directSight:true,now:s.time,hearing:diff.hearing,intents:this.intents,canHear:(a:Zombie,b:Zombie)=>hasLineOfSight(a,b,blocked)});
+        for(const {ally,intent:alert} of recruits)this.intents.set(ally,alert);
+        if(recruits.length)this.nextHordeSignalAt=s.time+1.2;
+      }
       // A runner that sees the player draws nearby infected toward its last known position.
       if(z.role==="runner" && sight && (this.alertCooldown.get(z)??0)<=s.time){
         this.alertCooldown.set(z,s.time+7);
@@ -1786,7 +1800,7 @@ export class GameScene extends Phaser.Scene {
       let dx=(target.x-z.x)*fraction,dy=(target.y-z.y)*fraction;
       // Spread converging enemies slightly without pushing through walls.
       if(sight&&d>1.45&&threats.length>1){
-        const separation=groupSeparation(z,threats);
+        const separation=groupSeparation(z,hordeNeighbors(hordeIndex,z,1.2));
         const sx=dx+separation.x*speed*dt,sy=dy+separation.y*speed*dt;
         const scale=Math.min(1,speed*dt/(Math.hypot(sx,sy)||1));
         const point={x:z.x+sx*scale,y:z.y+sy*scale};
@@ -2445,6 +2459,7 @@ export class GameScene extends Phaser.Scene {
     const weatherEnabled=this.registry.get("weatherEffects") !== false;
     const climate=weatherAt(s?.time ?? 102);
     const ambient=cinematicLight(s?.time ?? 102,weatherEnabled);
+    const grade=nightPresentation(room?interiorLight(room):ambient,s?.time??102,!!room);
     const level = this.registry.get("lighting") ?? "full";
     if (level === "off") {
       this.lighting.draw(
@@ -2487,7 +2502,7 @@ export class GameScene extends Phaser.Scene {
             : ["relay", "evacuation"].includes(landmark.kind)
               ? "#f47c54"
               : "#ffca81";
-        glow(landmark, landmark.kind === "masia" ? 158 : 94, color, 0.54, 13);
+        glow(landmark, landmark.kind === "masia" ? 158 : 94, color, grade.lampPower*.82, 13);
       }
       for (const lamp of this.streetLights) {
         glows.push({
@@ -2495,14 +2510,14 @@ export class GameScene extends Phaser.Scene {
           y: lamp.y - 22 * lamp.scaleY,
           radius: 106,
           color: "#ffd08e",
-          power: 0.62,
+          power: grade.lampPower,
         });
         glows.push({
           x: lamp.x + 12,
           y: lamp.y + 7,
           radius: 70,
           color: "#d7aa71",
-          power: 0.4,
+          power: grade.lampPower*.58,
         });
       }
       for (const event of fieldEvents as FieldEvent[])
@@ -2514,7 +2529,7 @@ export class GameScene extends Phaser.Scene {
     let beam;
     if (s) {
       const origin = s.inside ?? s.player;
-      glow(origin, 58, "#b1c5d0", 0.52);
+      glow(origin, 58, "#b1c5d0", grade.playerFill);
       const inCar = s.vehicle.driving;
       if (inCar || this.torch) {
         const reach = inCar ? 5.8 : 3.7;
@@ -2558,7 +2573,7 @@ export class GameScene extends Phaser.Scene {
         );
       }
     }
-    const frame = room ? interiorLight(room) : ambient;
+    const frame = grade;
     this.lighting.draw(
       this.cameras.main,
       { ...frame, glows, beam, fog:room||!weatherEnabled?0:climate.fog, wind:climate.wind, reduced:this.reducedMotion },

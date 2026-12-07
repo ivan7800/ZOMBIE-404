@@ -12,6 +12,7 @@ type Frame = {
   fog?: number;
   wind?: number;
   reduced?: boolean;
+  vignette?: number;
 };
 
 export class SceneLighting {
@@ -69,6 +70,13 @@ export class SceneLighting {
     ctx.fillStyle = frame.tint;
     ctx.fillRect(0, 0, width, height);
 
+    // Grade edges before cutting local lights; lamps and torches remain readable.
+    const vignette=Math.max(0,Math.min(.12,frame.vignette??0))*soft;
+    if(vignette>0){
+      const edge=ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.24,width*.5,height*.48,Math.hypot(width,height)*.5);
+      edge.addColorStop(0,"#070d1600");edge.addColorStop(.6,"#070d1620");edge.addColorStop(1,"#070d16");
+      ctx.globalAlpha=vignette;ctx.fillStyle=edge;ctx.fillRect(0,0,width,height);
+    }
     const lights = frame.beam ? [...frame.glows, frame.beam] : frame.glows;
     for (const light of lights) {
       const p = project(light);

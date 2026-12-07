@@ -1,8 +1,8 @@
 // Eye light is painted into alternate native actor cells, never drawn above world occluders.
 export const EYE_PALETTES=Object.freeze({
- walker:["#a44138","#ff7451"],runner:["#ba5032","#ff9a55"],screecher:["#b43d40","#ff6f65"],
- lurker:["#993f43","#ed6654"],sleeper:["#943a35","#ed5d49"],crawler:["#aa4439","#f26746"],
- tracker:["#b0593b","#f9ad58"],armored:["#a94e37","#ff854f"],patient_zero:["#bc4754","#ffb08c"],brute:["#a34431","#ff7941"]
+ walker:["#a44138","#ffb28a","#ff4534"],runner:["#ba5032","#ffca86","#ff6935"],screecher:["#b43d40","#ffb1a3","#ff3e42"],
+ lurker:["#993f43","#ff9c88","#f42d41"],sleeper:["#943a35","#ffab91","#f43d32"],crawler:["#aa4439","#ffad78","#f64932"],
+ tracker:["#b0593b","#ffd18e","#fb7841"],armored:["#a94e37","#ffb77d","#ff5333"],patient_zero:["#bc4754","#ffddae","#ff3452"],brute:["#a34431","#ffad68","#ff502a"]
 });
 const rear=new Set([3,4,5,7,10,11,12]);
 export function eyePoints(id,frame){
@@ -32,7 +32,7 @@ export function colorEyes(grid,id,frame,level){
  const p=eyePoints(id,frame),palette=EYE_PALETTES[id];
  for(const [x,y] of p){
   if(grid[y]?.[x]!==null&&grid[y]?.[x]!==undefined)grid[y][x]=palette[level-1];
-  if(level===2&&grid[y+1]?.[x]!==null&&grid[y+1]?.[x]!==undefined)grid[y+1][x]=palette[0];
+  if(level===2&&grid[y+1]?.[x]!==null&&grid[y+1]?.[x]!==undefined)grid[y+1][x]=palette[2];
  }
  return grid;
 }
