@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HD_BUILDINGS,hdBuildingPixels,paintHDBuilding} from '../src/art/hdArchitecture.mjs';
+import {HD_WORLD_ATLAS,worldArtSpec} from '../src/art/hdWorldArt.mjs';
+const kinds=["fabrica","refugio_oculto","casa","masoveria","tunel","hospital","estacion","cementerio","masia","radio","fuel","shelter","central","research","relay","evacuation","farmacia","mercado"];
+test('all 18 legacy building IDs routed to HD atlas',()=>{assert.deepEqual(Object.keys(HD_BUILDINGS),kinds);for(const k of kinds)assert.deepEqual(worldArtSpec('building:'+k,'legacy',3),{key:HD_WORLD_ATLAS,scale:1.5});assert.deepEqual(worldArtSpec('building:unknown','legacy',3),{key:'legacy',scale:3});});
+test('all buildings unique, visible and deterministic',()=>{const frames=kinds.map(k=>{const g=hdBuildingPixels(k);assert.equal(g.length,128);assert.ok(g.every(r=>r.length===128));assert.deepEqual(g,hdBuildingPixels(k));assert.ok(g.flat().filter(Boolean).length>1500,k);assert.ok(new Set(g.flat().filter(Boolean)).size>=8,k);return JSON.stringify(g);});assert.equal(new Set(frames).size,18);});
+test('native detail and not merely pixel doubled',()=>{for(const k of kinds){const g=hdBuildingPixels(k);let count=0;for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2)if(new Set([g[y][x],g[y][x+1],g[y+1][x],g[y+1][x+1]]).size>1)count++;assert.ok(count>=200,k);}});
+test('preserves landmark envelope and foot',()=>{for(const k of kinds){const g=hdBuildingPixels(k);for(let y=0;y<128;y++)for(let x=0;x<128;x++)if(g[y][x])assert.ok(x>=14&&x<=114&&y>=0&&y<=108,k);}});
+test('painter exact for every landmark',()=>{for(const k of kinds){const out=Array.from({length:128},()=>Array(128).fill(null));paintHDBuilding({fillStyle:'',fillRect(x,y,w,h){assert.equal(h,1);for(let i=x;i<x+w;i++)out[y][i]=this.fillStyle;}},k);assert.deepEqual(out,hdBuildingPixels(k));}});
+test('invalid building rejected',()=>assert.throws(()=>hdBuildingPixels('unknown'),RangeError));

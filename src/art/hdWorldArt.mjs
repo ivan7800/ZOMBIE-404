@@ -1,10 +1,11 @@
+import {HD_BUILDINGS} from "./hdArchitecture.mjs";
 // Native 128px art for small environmental props; logical footprint remains 64px.
 export const HD_WORLD_ATLAS="valles-1998-hd";
 export const HD_CELL=128;
 export const HD_DENSITY=2;
 export const HD_DETAILS=Object.freeze(["paper","glass","medicine","bottle","basket","tools","oil","cable"]);
 export function worldArtSpec(frame,legacyKey,logicalScale){
- const hd=typeof frame==="string"&&frame.startsWith("detail:")&&HD_DETAILS.includes(frame.slice(7));
+ const hd=typeof frame==="string"&&((frame.startsWith("detail:")&&HD_DETAILS.includes(frame.slice(7)))||(frame.startsWith("building:")&&Object.hasOwn(HD_BUILDINGS,frame.slice(9))));
  return {key:hd?HD_WORLD_ATLAS:legacyKey,scale:logicalScale/(hd?HD_DENSITY:1)};
 }
 export function hdDetailPixels(kind){
