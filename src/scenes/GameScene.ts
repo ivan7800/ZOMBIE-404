@@ -1649,7 +1649,7 @@ export class GameScene extends Phaser.Scene {
       if(sight&&z.role!=="runner"&&z.role!=="screecher"&&s.time>=this.nextHordeSignalAt&&(this.hordeCooldown.get(z)??0)<=s.time){
         this.hordeCooldown.set(z,s.time+6);
         const recruits=recruitHorde(hordeIndex,z,pos,{directSight:true,now:s.time,hearing:diff.hearing,intents:this.intents,canHear:(a:Zombie,b:Zombie)=>hasLineOfSight(a,b,blocked)});
-        for(const {ally,intent:alert} of recruits)this.intents.set(ally,alert);
+        for(const {ally,intent:alert} of recruits)this.intents.set(ally,{...alert,phase:"alert"});
         if(recruits.length)this.nextHordeSignalAt=s.time+1.2;
       }
       // A runner that sees the player draws nearby infected toward its last known position.

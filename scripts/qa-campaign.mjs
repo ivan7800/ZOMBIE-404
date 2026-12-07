@@ -201,6 +201,30 @@ function reload(s) {
  assert.equal(scene.intents.get(raider).phase,"siege");assert.ok(raider.x>9);
  console.log("AI: witness, bounded search, forgetting and siege approach passed.");
 }
+// A direct witness rallies an ally outside its own sight radius; no live position leak.
+{
+ const {scene}=setup("story"),s=scene.state;
+ const make=(id,x,y,extra={})=>({id,x,y,hp:3,alive:true,role:"walker",attackCooldown:30,...extra});
+ const witness=make("horde-witness",16.5,16.5),ally=make("horde-ally",14.1,16.5);
+ const asleep=make("horde-dormant",15.5,17.5,{role:"sleeper",awake:false});
+ const far=make("horde-far",9.5,16.5),corpse=make("horde-dead",16,17,{alive:false});
+ s.zombies=[witness,ally,asleep,far,corpse];s.player.x=19;s.player.y=16.5;s.time=1;
+ scene.updateEnemies(.05,new Set());
+ assert.equal(scene.intents.get(witness).phase,"chase");
+ assert.equal(scene.intents.get(ally).phase,"alert");
+ const seen={...scene.intents.get(ally).destination};
+ assert.deepEqual(seen,{x:19,y:16.5});
+ assert.equal(scene.intents.has(asleep),false);
+ assert.equal(scene.intents.has(far),false);
+ assert.equal(scene.intents.has(corpse),false);
+ s.player.x=28.5;s.player.y=28.5;s.time=1.1;
+ scene.updateEnemies(.05,new Set());
+ assert.deepEqual(scene.intents.get(ally).destination,seen);
+ s.time=5;
+ scene.updateEnemies(.05,new Set());
+ assert.equal(scene.intents.has(ally),false);
+ console.log("Horde AI: direct witness recruitment, dormant/corpse/distant exclusion, last-known position and expiry passed.");
+}
 // Elite attacks use the real scene: a sidestep misses; recovery takes bonus damage.
 {
  const {scene}=setup("story"),s=scene.state;
