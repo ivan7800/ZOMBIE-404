@@ -34,7 +34,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | --- | --- | --- |
 | 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Candidata aislada; integración y Chrome pendientes |
-| 02 | World Reborn: terreno, arquitectura, exteriores | Pendiente |
+| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I en candidata aislada; pendiente build y Chrome |
 | 03 | Interiors Reborn: identidad y recorridos | Pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
@@ -54,3 +54,7 @@ No se fusiona #15 ni la rama de recuperación hasta verificar los controles comp
 ## ART ENGINE 01 — contrato de atlas
 
 Rama cinematic-01-art-engine, aislada de main y basada en recovery. Los dos atlas procedimentales usan una implementación común que valida nombres, dimensiones y límite de 4096, separa celdas con un píxel transparente por lado, aplica recorte y elimina el atlas incompleto ante fallo. Conserva los nombres de fotogramas, tamaños lógicos 64×64 y 24×32, orden de poses, filtro NEAREST y offsets internos utilizados por el suelo. No cambia la jugabilidad ni los guardados. Cinco pruebas unitarias del módulo ejecutadas con Node 22 y un adaptador de texturas simulado; integración Phaser, compilación y capturas reales pendientes por bloqueo de CI y falta de acceso de red del entorno local. No se afirma una mejora gráfica visible ni se declara cerrada la fase 00.
+
+## WORLD REBORN I — superficies del valle
+
+Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixelWorld.ts para cinco superficies exteriores con seis variantes cada una: 30 dibujos deterministas de asfalto, hierba, bosque, arcén y borde del valle. Grietas ramificadas, charcos con reflejos estáticos, grava, barro, musgo, hojarasca y ramas. Se conservan el recorte exacto de 32×16, nombres de fotograma, marcadores de carretera, arte interior y geometría. Seis pruebas unitarias de Node 22 aprobadas localmente (máscara, determinismo, variedad, colores, pintado, entradas inválidas). No son una prueba del build Phaser ni de la experiencia visual completa. CI sigue en startup_failure, sin nuevos runs; no se fusiona ni publica. Pendiente arquitectura exterior y vegetación.

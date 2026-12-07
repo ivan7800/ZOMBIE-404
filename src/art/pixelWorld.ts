@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
+import { OUTDOOR_TERRAIN, paintOutdoorTerrain } from "./terrainArt.mjs";
 
 export const PIXEL = 3;
 export const WORLD_ATLAS = "valles-1998";
@@ -126,6 +127,10 @@ function rng(seed: number) {
   };
 }
 function floor(p: Pixels, kind: string, variant: number) {
+  if (OUTDOOR_TERRAIN.includes(kind)) {
+    paintOutdoorTerrain(p, kind, variant);
+    return;
+  }
   const colors = floors[kind];
   const random = rng(77 + variant * 1381 + Object.keys(floors).indexOf(kind) * 317);
   // Each scan line follows the 2:1 isometric grid. No visible tile outlines.
@@ -133,34 +138,14 @@ function floor(p: Pixels, kind: string, variant: number) {
     const width = (y < 8 ? y + 1 : 16 - y) * 4;
     p.box(colors[1], 32 - width / 2, 24 + y, width);
   }
-  for (let i = 0; i < (kind === "road" ? 38 : 44); i++) {
+  for (let i = 0; i < 44; i++) {
     const y = random(16),
       width = (y < 8 ? y + 1 : 16 - y) * 4;
     const size = 1 + random(3);
     const x = 32 - width / 2 + random(width - size + 1);
     p.box(colors[random(5) < 3 ? 0 : 2], x, 24 + y, size);
   }
-  if (["grass", "woods", "verge", "fringe"].includes(kind)) {
-    for (let i = 0; i < 2 + (variant % 3); i++) {
-      const x = 22 + random(20),
-        y = 30 + random(5);
-      p.box(colors[0], x - 1, y, 4);
-      p.line(colors[2], x, y - 1, x - 1, y - 3);
-      p.box(colors[3], x + 1, y - 2);
-    }
-    // Autumn leaf litter, moss and low scrub, contained inside each diamond.
-    for (let i = 0; i < 7; i++) {
-      const y = 28 + random(8);
-      const half = Math.min(y - 23, 40 - y) * 2 - 2;
-      const x = 32 - half + random(half * 2 + 1);
-      p.box(["#756848", "#8b704b", "#494d35", "#9d8053"][random(4)], x, y);
-    }
-    if (variant === 4) {
-      p.line("#303d34", 27, 33, 34, 36, 2);
-      p.line("#65775a", 28, 33, 33, 35);
-      p.box("#a7a07a", 31, 34, 2);
-    }
-  } else if (kind === "road" || kind === "taller") {
+  if (kind === "taller") {
     if (variant % 2 === 0) {
       p.line(colors[0], 21, 30, 29, 33);
       p.line(colors[0], 29, 33, 36, 32);
