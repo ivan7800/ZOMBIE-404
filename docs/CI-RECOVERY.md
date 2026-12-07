@@ -1,0 +1,3 @@
+# CI recovery — 2026-12-07
+
+The last successful main build is run 47896664003 (36e68f4). Run 47897156530 passed 137 unit tests but timed out during the offline Chrome pause. Run 47899954969 ended startup_failure with zero jobs. Rerunning failed jobs returned HTTP 403 (cannot be retried). The deploy-pages.yml blob is identical in main and the candidate. A minimal independent runner probe has no checkout, dependencies, secrets, write permissions or deployment. Its success is not a game validation. Do not merge any candidate until the existing full build and Chrome checks succeed on its exact head. Check the Actions run summary for annotations, repository Actions settings and owner billing/usage if no jobs are created. No changes to gameplay or deployment permissions.
