@@ -4,8 +4,8 @@ import {roomDetails,roomDecorations,impactProfile} from "../src/core/visuals.mjs
 import {INTERIOR_DEFS,interiorBlocked} from "../src/core/interiors.mjs";
 test("all seven interiors have unique Catalan signage and narratives",()=>{
  const data=Object.keys(INTERIOR_DEFS).map(roomDetails);
- assert.equal(new Set(data.map(r=>r.sign)).size,7);
- assert.equal(new Set(data.map(r=>r.note)).size,7);
+ assert.equal(new Set(data.map(r=>r.sign)).size,Object.keys(INTERIOR_DEFS).length);
+ assert.equal(new Set(data.map(r=>r.note)).size,Object.keys(INTERIOR_DEFS).length);
  assert.equal(roomDetails("__proto__"),null);
 });
 test("decorations do not overlap obstacles, supplies or entry corridor",()=>{

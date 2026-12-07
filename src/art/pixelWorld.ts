@@ -97,6 +97,9 @@ const amber = "#e6b374",
   teal = "#86bca8";
 
 export const floors: Record<string, Ramp> = {
+  hospital:["#3b5350","#536d64","#80938b","#b3c2a8"],
+  estacion:["#41413c","#585448","#80745c","#a89978"],
+  cementerio:["#343b32","#4b5342","#6e7359","#969b7c"],
   fringe: ["#1b2a25", "#24362d", "#304137", "#495646"],
   grass: ["#293b32", "#35483a", "#41563e", "#647251"],
   woods: ["#1e3431", "#2a4337", "#385240", "#59684e"],
@@ -303,6 +306,9 @@ function mast(p: Pixels, x: number, y: number, height: number, lamp: string) {
   p.box(lamp, x + 2, y - height - 2, 3, 2);
 }
 const buildings: Record<string, [Ramp, string, number]> = {
+  hospital:[chalk,teal,19],
+  estacion:[stone,amber,18],
+  cementerio:[stone,amber,13],
   masia: [stone, amber, 19],
   radio: [rust, amber, 16],
   fuel: [tin, amber, 16],
@@ -365,6 +371,19 @@ function building(p: Pixels, kind: string) {
     p.line(signal, 33, foot - h - 1, 31 + w, foot - d - h);
   }
   switch (kind) {
+    case "hospital":
+      p.box("#c6d3bc",18,22,10,9);p.box(red,22,23,2,7);p.box(red,20,25,6,2);
+      p.line(teal,35,34,48,27,2);p.box("#354847",20,42,5,4);
+      break;
+    case "estacion":
+      p.poly("#5f5541",[[9,38],[23,31],[38,39],[25,47]]);
+      p.line("#b9a77d",9,38,25,47,2);p.line("#454238",10,38,10,48,2);
+      p.box("#c1ad79",39,31,9,5);p.box("#353a32",42,33,3,1);
+      break;
+    case "cementerio":
+      p.line("#8c8974",32,7,32,18,3);p.line("#8c8974",28,11,38,11,2);
+      p.box("#444a3c",16,42,5,8);p.box("#797d67",17,41,3,2);
+      break;
     case "masia":
       // Shutters, boarded door, old stone stoop and rainwater barrel.
       p.line("#32291f", 15, 27, 15, 35, 3);
@@ -607,6 +626,19 @@ function roomDetail(p: Pixels, kind: string) {
   }
 }
 function fixture(p: Pixels, kind: string, variant: number) {
+  if(kind==="hospital"){
+    p.slab(32,49,12,5,5,tin);p.slab(32,44,11,5,2,chalk);
+    p.box("#c9d0b6",25,36,9,4);p.line("#718c84",34,41,41,37,2);
+    p.line("#354544",23,39,23,48,2);p.line("#354544",39,45,39,50,2);return;
+  }
+  if(kind==="estacion"){
+    p.slab(32,49,12,5,6,cedar);p.line("#b0a58b",22,39,41,48,3);
+    p.line("#635944",22,35,41,44,2);p.box("#776c51",28,40,4,4);return;
+  }
+  if(kind==="cementerio"){
+    p.slab(32,49,10,5,11,cedar);p.line("#ae9b72",23,36,32,41,2);
+    p.line("#828b7d",26,35,34,44,2);p.box("#71614b",34,39,4,6);return;
+  }
   if (kind === "taller" && variant === 1) {
     car(p, 1, true);
     return;

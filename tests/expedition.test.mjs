@@ -32,6 +32,7 @@ import {
   saveGame,
 } from "../src/core/save.mjs";
 import { generateWorld } from "../src/core/world.mjs";
+import { MAP_SIZE, LEGACY_MAP_SIZE } from "../src/core/rules.mjs";
 import {
   serviceVehicle,
   stepVehicle,
@@ -249,7 +250,7 @@ test("car accelerates, uses fuel, collides and stops before crossing the map bou
   let hit = false;
   for (let i = 0; i < 180; i++) hit ||= stepVehicle(car, 1, 0, 0.025, blocks);
   assert.equal(hit, true);
-  assert.ok(car.x < 25.5 && car.condition < 80);
+  assert.ok(car.x > LEGACY_MAP_SIZE && car.x < MAP_SIZE - 0.5 && car.condition < 80);
 });
 
 test("vehicle trunk conserves goods and service consumes supplies exactly once", () => {
