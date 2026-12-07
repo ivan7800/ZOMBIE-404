@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {discoverChromePage} from '../scripts/chrome-readiness.mjs';
+const make=()=>{let time=0;return {now:()=>time,sleep:async ms=>{time+=ms;},timeoutMs:1000,pollMs:100};};
+const page={"type":"page","webSocketDebuggerUrl":"ws://127.0.0.1:9222/devtools/page/1"};
+test('readiness retries missing port, HTTP timeout and empty targets',async()=>{let n=0;const actual=await discoverChromePage({...make(),readPort:async()=>{if(n++===0)throw Error('ENOENT');return '9222\n/devtools/browser/1';},fetchPages:async()=>{if(n===2)throw Error('HTTP timeout');return n===3?[]:[page];}});assert.equal(actual,page);assert.equal(n,4);});
+test('readiness timeout stays blocking',async()=>{await assert.rejects(discoverChromePage({...make(),readPort:async()=> '9222',fetchPages:async()=>[]}),/readiness timeout/);});
+test('exited Chrome fails immediately',async()=>{await assert.rejects(discoverChromePage({...make(),checkProcess:()=>{throw Error('Chrome exited');},readPort:async()=> '9222',fetchPages:async()=>[page]}),/Chrome exited/);});
+test('invalid port never fetched',async()=>{let n=0;await assert.rejects(discoverChromePage({...make(),readPort:async()=> 'bad',fetchPages:async()=>{n++;return [page];}}),/Invalid DevTools port/);assert.equal(n,0);});
+test('only local page target accepted',async()=>{await assert.rejects(discoverChromePage({...make(),readPort:async()=> '9222',fetchPages:async()=>[{type:'page',webSocketDebuggerUrl:'ws://example.com:9222/devtools/page/1'}]}),/readiness timeout/);});

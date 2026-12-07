@@ -35,7 +35,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | 00 | Recovery: CI, candidatas y migraciones | Runner recuperado; main pasa CI y Pages |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Integrado y validado en main; revisión visual manual pendiente |
 | 02 | World Reborn: terreno, arquitectura, exteriores | I–III desplegadas; IV en validación independiente |
-| 03 | Interiors Reborn: identidad y recorridos | Candidata I: mobiliario; CI pendiente |
+| 03 | Interiors Reborn: identidad y recorridos | I integrada tras CI; II superficies en candidata |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
 | 06 | Can Lluc Reborn: comunidad y refugio | Pendiente |
@@ -79,3 +79,11 @@ Base b75a7828, PR #17 fusionado tras run 47908955649 exitoso: 178 pruebas, cinco
 ### Corrección de QA de Interiors Reborn I
 
 Run 47910771379: 183/184 tests aprobados. Falló el mínimo de diez comandos de cuatro dibujos (sofá, dos maletas y centrifugadora). Se incorporan costuras, apoyos, cierres y controles; se mantiene intacto el test original. Verificados en aislado JS los 44 dibujos, determinismo, límites y mínimo exigido. Node y Chrome pendientes del siguiente CI. El deploy de Forgotten Roads 47909864871 terminó correctamente. Se pospone Silent Rooms hasta validar esta corrección.
+
+## INTERIORS REBORN II — Silent Rooms
+
+PR #18 fusionado en 0c7409d tras run 47911094912 exitoso (184 tests, cinco rutas, build y Chrome offline). El deploy de ese commit está en curso al crear la candidata. Se reemplazan 90 suelos y 60 paredes de las 15 localizaciones: madera, baldosas, terracota, piedra, hormigón, terrazo, tierra y goma; paredes de revoco, azulejo, piedra, hormigón y metal. Humedad, desgaste, grietas y aceite en taller. Se mantienen los nombres de fotograma, el recorte 32×16 y la máscara geométrica de las paredes de altura 4/17; las líneas decorativas se dibujan dentro de la máscara en vez de sobresalir. Comprobados en aislado JS 150 dibujos distintos, máscaras, determinismo, transferencia de píxeles y entradas inválidas. Seis tests Node añadidos para CI; no se han ejecutado aún en Node ni en Phaser. No se modifican mapas, objetos, luces ni colisiones. La revisión visual y mayor resolución quedan pendientes. No fusionar hasta CI completo y despliegue de base correcto.
+
+### Silent Rooms — recuperación del arranque Chrome
+
+Run 47913084149: 190/190 tests, cinco rutas y build correctos. Chrome falló antes de navegar al juego en fetch /json/list (TimeoutError, qa-browser.mjs:76). El despliegue de Interiors I (47912359391) pasó. Se incorpora espera acotada de DevTools (60 s, reintentos de consulta de hasta 5 s, solo puerto local y target de página), detección de proceso terminado y cola de stderr limitada. No se toca ninguna aserción de juego. Cinco escenarios simulados comprobados en aislado JS; cinco tests Node añadidos para CI. El problema observado es de arranque, no una prueba visual de los recursos. Se mantiene la candidata sin fusionar hasta CI completo.

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
 import { paintInteriorFixture } from "./interiorArt.mjs";
+import { paintRoomFloor, paintRoomWall } from "./interiorSurfaces.mjs";
 import { paintVehicle, paintFieldVehicle, paintSupply, FIELD_VEHICLES } from "./roadsideArt.mjs";
 import { paintEnvironment, paintCampDetails } from "./environmentArt.mjs";
 import { facadeDetails, roofDetails, paintSurfaceDetails } from "./architectureArt.mjs";
@@ -124,50 +125,9 @@ export const floors: Record<string, Ramp> = {
   repetidor: ["#373a33", "#4c4d40", "#64664f", "#858362"],
   evacuacion: ["#483a37", "#5e4d42", "#7e6950", "#9c8768"],
 };
-function rng(seed: number) {
-  return (n: number) => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return (seed >>> 12) % n;
-  };
-}
 function floor(p: Pixels, kind: string, variant: number) {
-  if (OUTDOOR_TERRAIN.includes(kind)) {
-    paintOutdoorTerrain(p, kind, variant);
-    return;
-  }
-  const colors = floors[kind];
-  const random = rng(77 + variant * 1381 + Object.keys(floors).indexOf(kind) * 317);
-  // Each scan line follows the 2:1 isometric grid. No visible tile outlines.
-  for (let y = 0; y < 16; y++) {
-    const width = (y < 8 ? y + 1 : 16 - y) * 4;
-    p.box(colors[1], 32 - width / 2, 24 + y, width);
-  }
-  for (let i = 0; i < 44; i++) {
-    const y = random(16),
-      width = (y < 8 ? y + 1 : 16 - y) * 4;
-    const size = 1 + random(3);
-    const x = 32 - width / 2 + random(width - size + 1);
-    p.box(colors[random(5) < 3 ? 0 : 2], x, 24 + y, size);
-  }
-  if (kind === "taller") {
-    if (variant % 2 === 0) {
-      p.line(colors[0], 21, 30, 29, 33);
-      p.line(colors[0], 29, 33, 36, 32);
-      p.line(colors[0], 36, 32, 42, 34);
-      p.line(colors[2], 22, 31, 28, 34);
-    }
-    if (variant === 3 || variant === 5) {
-      p.poly("#303f40", [[24,32],[31,29],[41,32],[34,36],[27,35]]);
-      p.line("#708285", 26, 32, 32, 30);
-      p.line("#526669", 32, 34, 37, 32);
-    }
-  } else {
-    p.line(colors[0], 17, 32, 30, 38);
-    p.line(colors[0], 33, 38, 46, 32);
-    if (variant % 2 === 0) p.line(colors[2], 24, 29, 34, 34);
-    if (kind === "evacuacion" && variant === 2)
-      p.line(rust[2], 27, 31, 34, 35, 2);
-  }
+  if (OUTDOOR_TERRAIN.includes(kind)) paintOutdoorTerrain(p, kind, variant);
+  else paintRoomFloor(p, kind, variant, floors[kind]);
 }
 
 function shadow(p: Pixels, w: number, y = 49) {
@@ -562,28 +522,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
         entries.push([
           `wall:${kind}:${axis}:${Number(high)}`,
           (p) => {
-            const h = high ? 17 : 4,
-              x = 32 + 16 * axis,
-              y = 48;
-            const ramp = floors[kind];
-            p.poly(ramp[0], [
-              [32, y],
-              [x, y + 8],
-              [x, y + 8 - h],
-              [32, y - h],
-            ]);
-            p.line(ramp[3], 32, y - h, x, y + 8 - h);
-            p.line(ramp[2], 32, y - h + 2, x, y + 10 - h);
-            if (high) {
-              p.line(ramp[1], 32, y - 6, x, y + 2, 2);
-              p.box(black, 30 + 8 * axis, y - 9, 4, 3);
-              p.box(
-                kind === "laboratorio" || kind === "central" ? teal : ramp[2],
-                30 + 8 * axis,
-                y - 9,
-                2,
-              );
-            }
+            paintRoomWall(p, kind, axis, high, floors[kind]);
           },
         ]);
       }

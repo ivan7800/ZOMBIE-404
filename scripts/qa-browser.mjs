@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { discoverChromePage } from "./chrome-readiness.mjs";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -28,7 +29,8 @@ async function wait(fn,label,ms=30000) {
   }
   throw Error("Timeout: "+label+(last?": "+last.message:""));
 }
-let browser, ws, closed=false, browserError;
+let browser, ws, closed=false, browserError, browserExit;
+let chromeStderr="";
 let nextId=0; const pending=new Map(), errors=[];
 function send(method,params={}) {
   const id=++nextId;
@@ -70,11 +72,23 @@ const ready=()=>evaluate("Boolean(document.querySelector('#game canvas') && docu
 try {
   await new Promise((r,j)=>{server.once("error",j);server.listen(0,"127.0.0.1",r);});
   const url="http://127.0.0.1:"+server.address().port+prefix;
-  browser=spawn(process.env.CHROME_BIN||"google-chrome",["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1280,900","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","about:blank"],{stdio:"ignore"});
+  browser=spawn(process.env.CHROME_BIN||"google-chrome",["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1280,900","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","about:blank"],{stdio:["ignore","ignore","pipe"]});
   browser.once("error",e=>{browserError=e;});
-  const port=await wait(async()=>{if(browserError)throw browserError;return (await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]},"Chrome startup");
-  const pages=await (await fetch("http://127.0.0.1:"+port+"/json/list",{signal:AbortSignal.timeout(5000)})).json();
-  const page=pages.find(p=>p.type==="page");assert.ok(page?.webSocketDebuggerUrl);
+  browser.once("exit",(code,signal)=>{browserExit={code,signal};});
+  browser.stderr.on("data",chunk=>{chromeStderr=(chromeStderr+chunk.toString()).slice(-8192);});
+  const page=await discoverChromePage({
+    readPort:()=>readFile(join(profile,"DevToolsActivePort"),"utf8"),
+    checkProcess:()=>{
+      if(browserError)throw browserError;
+      if(browserExit)throw Error("Chrome exited: "+JSON.stringify(browserExit));
+    },
+    fetchPages:async(port,timeoutMs)=>{
+      const response=await fetch("http://127.0.0.1:"+port+"/json/list",{signal:AbortSignal.timeout(timeoutMs)});
+      if(!response.ok)throw Error("DevTools HTTP "+response.status);
+      return response.json();
+    }
+  });
+  assert.ok(page?.webSocketDebuggerUrl);
   ws=new WebSocket(page.webSocketDebuggerUrl);
   ws.addEventListener("message",e=>{
     const m=JSON.parse(e.data);
@@ -279,10 +293,13 @@ try {
   await capture("14-conversaciones");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
+} catch(error) {
+  if(chromeStderr)console.error("Chrome stderr (tail):",chromeStderr);
+  throw error;
 } finally {
   ws?.close();
   for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error("closed"));}
-  if(browser?.pid){const done=new Promise(r=>browser.once("exit",r));browser.kill();await Promise.race([done,sleep(3000)]);}
+  if(browser?.pid&&!browserExit){const done=new Promise(r=>browser.once("exit",r));browser.kill();await Promise.race([done,sleep(3000)]);}
   if(!closed){server.closeAllConnections();server.close();}
   await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:200});
 }
