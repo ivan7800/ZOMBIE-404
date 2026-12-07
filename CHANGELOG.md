@@ -166,3 +166,9 @@ Los archivos `docs/V0.*.md` documentan las entregas anteriores. Sus resultados c
 
 - Blindado y Paciente cero en encuentros opcionales, ataques anticipables de punto fijo y recuperación vulnerable.
 - Recompensas únicas, animaciones de ataque, aviso visual y textual; cinco regresiones e integración de IA.
+
+## SURVIVORS I — The Living (en desarrollo)
+
+- Personalidades, estrés, confianza y vínculos persistentes.
+- Cinco tareas del refugio y ventajas moderadas de exploración.
+- Consecuencias de escasez y duelo; seis regresiones y prueba de asignación real.

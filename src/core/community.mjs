@@ -1,3 +1,4 @@
+import {ensurePeople,dailyPeople,mourn} from "./people.mjs";
 export const BASE = { x: 12, y: 12 };
 export const SITES = [
   {
@@ -110,7 +111,7 @@ export const FACILITIES = {
 };
 const ORIGINAL_FACILITIES = ["infirmary", "garden", "workshop", "barricades"];
 export function newCommunity() {
-  return {
+  return ensurePeople({
     active: 0,
     day: 1,
     elapsed: 0,
@@ -147,7 +148,7 @@ export function newCommunity() {
     ),
     sites: SITES.map((s) => s.id),
     logs: ["Día 1: tres supervivientes llegan a la masía."],
-  };
+  });
 }
 export function validCommunity(c) {
   return (
@@ -280,13 +281,15 @@ export function nextDay(c) {
   c.logs.push(
     `Día ${c.day}: consumo ${foodCost} comida${shortage ? " · ESCASEZ" : ""}${powered ? " · generador en marcha" : ""}.`,
   );
-  return { foodCost, shortage };
+  const work=dailyPeople(c,shortage);
+  return { foodCost, shortage, work };
 }
 export function hurtActive(c, amount) {
   const s = c.survivors[c.active];
   s.hp = Math.max(0, s.hp - amount);
   if (s.hp === 0) {
     s.alive = false;
+    mourn(c,s);
     const replacement = switchSurvivor(c);
     c.morale = Math.max(0, c.morale - 25);
     c.logs.push(`${s.name} ha muerto.`);

@@ -257,6 +257,19 @@ try {
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"elite pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).interiors.fabrica.zombies[0].role"),"patient_zero");
+  // Notebook assignment in the real UI.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"community fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"community resumed");
+  await evaluate("document.querySelector('[data-action=notebook]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebook').open"),"community notebook");
+  await evaluate("document.querySelector('[data-tab=community]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebookRows').textContent.includes('Confianza')"),"personal dossier");
+  await evaluate("Array.from(document.querySelectorAll('#notebookRows li')).find(e=>e.textContent.includes('Tarea · Descanso')&&e.querySelector('button:not(:disabled)')).querySelector('button').click()");
+  await wait(()=>evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).community.survivors[1].job==='garden'"),"assignment saved");
+  await capture("13-comunidad");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

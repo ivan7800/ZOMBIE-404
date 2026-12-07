@@ -141,3 +141,7 @@ Octavo rol: rastreador (oído y memoria superiores). Tras perder contacto, los i
 ### INFECTED III — Patient Zero (candidata)
 
 Diez roles. Blindado (galería) y Paciente cero (fábrica) son encuentros opcionales para partidas nuevas. Preparan un golpe dirigido a un punto fijo; esquivarlo o interrumpirlo con escopeta/carga permite contraatacar durante recuperación. Armadura reduce un punto de daño salvo recuperación; daño base de armas y finales originales intactos. Recompensas limitadas por capacidad, bonificación de XP y guardado inmediato; no reaparecen. Las partidas previas mantienen sus enemigos. El estado temporal de preparación no se guarda.
+
+### SURVIVORS I — The Living (candidata)
+
+Personalidades, estrés, confianza y vínculos individuales persistentes. En el cuaderno se asignan tareas a quienes no están en expedición: descanso, huerto, enfermería, mantenimiento y vigilancia. Trabajan al amanecer si hay instalación, salud y suministros; vigilancia reduce presión del asedio y el huerto aporta una ración adicional. No se acumulan bonificaciones por duplicar tareas. La escasez y las pérdidas afectan relaciones y estrés. Laia y Mar tienen una pequeña ventaja de movimiento. Mar y Núria conservan su reclutamiento original; no se añaden nuevos reclutas en esta fase.

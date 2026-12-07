@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import {personProfile,bond,assignmentText,cycleJob,expeditionMultiplier} from "../core/people.mjs";
 import {
   WEAPONS,
   availableWeapons,
@@ -135,6 +136,9 @@ type Survivor = {
   bleed: number;
   infection: number;
   xp: number;
+  job?: string;
+  stress?: number;
+  trust?: number;
   loaded: number;
   inventory: { capacity: number; items: Record<string, number> };
 };
@@ -179,6 +183,7 @@ type State = {
     sites: string[];
     logs: string[];
     siege: number;
+    relationships?: Record<string,number>;
   };
   inside: (Position & { siteId: string }) | null;
   interiors: Record<
@@ -1334,15 +1339,22 @@ export class GameScene extends Phaser.Scene {
       return {
         summary: `Moral ${c.morale}/100 · Día ${c.day} · Asedios sufridos ${c.siege}`,
         rows: [
-          ...c.survivors.map((person) => ({
+          ...c.survivors.flatMap((person) => [{
+            category:person.name+" · "+personProfile(person).trait,
             title: person.name,
             detail: person.alive
-              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · XP ${person.xp}`
+              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · XP ${person.xp} · Estrés ${person.stress??20}/100 · Confianza ${person.trust??60}/100`
               : "Falleció durante la expedición",
             action: "switch:" + person.id,
             button: person === current ? "En activo" : "Seleccionar",
             disabled: !atBase || !person.alive || person === current,
-          })),
+          },{
+            title: "Tarea · "+assignmentText(c,person),
+            detail:personProfile(person).description+(person!==current&&person.alive?" · Vínculo con "+current.name+": "+bond(c,person,current)+"/100":""),
+            action:"job:"+person.id,
+            button:"Cambiar tarea",
+            disabled:!atBase||!person.alive||person===current
+          }]),
           ...((s.finale === "signal" || c.day >= 3) &&
           !c.survivors.some((person) => person.id === "mar")
             ? [
@@ -1506,7 +1518,8 @@ export class GameScene extends Phaser.Scene {
     else if (name === "switch") {
       this.switchActive(id);
       return "Superviviente seleccionado.";
-    } else if (name === "deposit") return this.deposit();
+    } else if (name === "job") message=cycleJob(this.state.community,id).message;
+    else if (name === "deposit") return this.deposit();
     else if (name === "upgrade") {
       const result = upgrade(this.state.community, id);
       message = result.message;
@@ -1886,7 +1899,7 @@ export class GameScene extends Phaser.Scene {
       const pos = s.inside ?? p;
       const previous = { ...pos };
       const speed =
-        PLAYER_SPEED *
+        PLAYER_SPEED * expeditionMultiplier(survivor) *
         (sprint ? 1.5 : 1) *
         (1 - survivor.fatigue * 0.002 - survivor.infection * 0.001);
       this.move(

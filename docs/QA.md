@@ -149,3 +149,7 @@ Seis regresiones sobre búsqueda limitada, sigilo, separación, rastreador y ase
 ## INFECTED III
 
 Cinco regresiones sobre roles, migración, preparación, daño, interrupción y recompensa única. Simulación GameScene prueba esquiva, contraataque y golpe; Chrome prueba HUD y guardado del encuentro de fábrica. No se afirma equilibrio manual ni se añaden jefes obligatorios al final.
+
+## SURVIVORS I
+
+Seis regresiones: migración, restricciones de tareas, producción limitada, escasez, duelo y defensa. Chrome prueba asignación desde el cuaderno y persistencia. Pendiente equilibrio manual de varios días y revisión de interfaz.
