@@ -700,3 +700,8 @@ dialog {
   .field-bar { gap: 4px; }
   .field-bar button { padding-inline: 8px; }
 }
+
+.save-settings { display:grid; gap:0.35rem; margin:0.7rem 0; }
+.save-settings select { width:100%; min-height:44px; }
+#saveSummary, #gamepadStatus, .gamepad-settings p { color:var(--muted); font-size:0.8rem; line-height:1.45; margin:0.3rem 0; }
+#overlay :focus-visible, dialog :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }

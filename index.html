@@ -86,6 +86,11 @@
             refugio en una masía. Fuera, alguien ha vuelto a encender el
             transmisor.
           </p>
+          <div class="save-settings">
+            <label for="saveSlot">Archivo de supervivencia</label>
+            <select id="saveSlot"><option value="1">Partida 1</option><option value="2">Partida 2</option><option value="3">Partida 3</option></select>
+            <p id="saveSummary" role="status"></p>
+          </div>
           <div id="newOptions" class="settings">
             <label
               >Modo
@@ -110,6 +115,12 @@
               Continuar
             </button>
           </div>
+          <details class="display-settings gamepad-settings">
+            <summary>Controles de mando</summary>
+            <p>Stick izquierdo / cruceta: movimiento · A: usar · B: coche · X: recargar · Y: arma · LB: correr · RB: golpear · LT: carga · RT: disparo asistido · L3: vendar · R3: linterna · View: cuaderno · Menu: pausa.</p>
+            <p>En menús: cruceta para navegar y ajustar, A para confirmar, B para cerrar.</p>
+          </details>
+          <p id="gamepadStatus" role="status">Mando estándar: conecta y pulsa un botón</p>
           <details class="display-settings">
             <summary>Imagen y efectos</summary>
             <div class="display-grid">

@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## FOUNDATION III · mandos y ranuras
+
+Siete nuevas regresiones verifican zona muerta, flancos, desconexión, navegación, aislamiento y recuperación de ranuras. La prueba Chrome simula un mando estándar a través de Gamepad API para continuar, mover y pausar, y comprueba la selección de ranuras. No equivale a conectar un mando físico. Los guardados v1/v2 siguen recuperables desde la ranura 1. No se declaran resueltas las alertas de escritorio.
+
 ## FOUNDATION II · aislamiento web y validación Chrome
 
 La instalación raíz usa únicamente el árbol web. Electron y electron-builder conservan su lockfile en `desktop-tools/`; sus comandos se bloquean ante alertas altas o críticas. La auditoría web completa es bloqueante a ese mismo nivel. Se separa Phaser en un chunk propio sin afirmar mejoras de FPS. La prueba Chrome ejecuta el build real bajo `/ZOMBIE-404/`, arranca una partida, pausa, recupera el guardado y comprueba la recarga sin servidor. Los resultados se verifican en CI; no sustituye una campaña manual ni valida instaladores o móvil físico.
