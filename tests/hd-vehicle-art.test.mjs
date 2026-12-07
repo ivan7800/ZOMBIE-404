@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HD_VEHICLES,hdVehiclePixels,paintHDVehicle} from '../src/art/hdVehicleArt.mjs';
+import {HD_WORLD_ATLAS,HD_DETAILS,worldArtSpec} from '../src/art/hdWorldArt.mjs';
+import {HD_BUILDINGS} from '../src/art/hdArchitecture.mjs';
+import {HD_FIXTURE_IDS} from '../src/art/hdInteriorArt.mjs';
+import {atlasLayout} from '../src/art/atlasLayout.mjs';
+test('eight car headings and four wrecks routed at matching logical scale',()=>{assert.equal(HD_VEHICLES.length,12);for(const n of HD_VEHICLES)for(const scale of [3,3*.86])assert.deepEqual(worldArtSpec(n,'legacy',scale),{key:HD_WORLD_ATLAS,scale:scale/2});assert.deepEqual(worldArtSpec('car:8','legacy',3),{key:'legacy',scale:3});});
+test('all vehicle variants unique, deterministic and native detail',()=>{const frames=[];for(const name of HD_VEHICLES){const g=hdVehiclePixels(name);assert.equal(g.length,128);assert.ok(g.every(r=>r.length===128));assert.deepEqual(g,hdVehiclePixels(name));assert.ok(g.flat().filter(Boolean).length>600);let n=0;for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2)if(new Set([g[y][x],g[y][x+1],g[y+1][x],g[y+1][x+1]]).size>1)n++;assert.ok(n>=50,name);frames.push(JSON.stringify(g));}assert.equal(new Set(frames).size,12);});
+test('wheel contacts and all pixels inside native envelope, painter exact',()=>{for(const name of HD_VEHICLES){const out=Array.from({length:128},()=>Array(128).fill(null));paintHDVehicle({fillStyle:'',fillRect(x,y,w,h){assert.equal(h,1);for(let i=x;i<x+w;i++){assert.ok(i>=12&&i<=116&&y>=0&&y<=110,name);out[y][i]=this.fillStyle;}}},name);assert.deepEqual(out,hdVehiclePixels(name));}});
+test('82 native world frames fit texture cap',()=>{const names=[...HD_DETAILS.map(k=>'detail:'+k),...Object.keys(HD_BUILDINGS).map(k=>'building:'+k),...HD_FIXTURE_IDS,...HD_VEHICLES];const l=atlasLayout(names,128,128,8);assert.equal(names.length,82);assert.equal(l.width,1040);assert.equal(l.height,1430);assert.ok(l.width*l.height*4<6_000_000);});
+test('invalid vehicle rejected',()=>assert.throws(()=>hdVehiclePixels('car:8'),RangeError));
