@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## FOUNDATION · candidata
+
+Se añaden cuatro regresiones de recuperación de guardados, incluida la muerte permanente. `npm run check` incluye ahora las cinco rutas de `qa:campaign`, sin renderizado real. GitHub Actions valida también los pull requests y comprueba las dependencias de producción (altas y críticas); la auditoría completa informa sobre herramientas de desarrollo sin bloquear automáticamente. Los resultados de la nueva candidata deben comprobarse en su ejecución de CI. No se declaran resueltas las vulnerabilidades ni la validación física.
+
 ## Revisión de la candidata sobre 0.19.0
 
 La recompensa del transmisor deja espacio para un bidón si el personaje aún no lleva uno. La barra de cuaderno, linterna y pausa tiene una fila propia debajo de los controles táctiles.

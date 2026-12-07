@@ -41,6 +41,17 @@ export function saveGame(state, storage) {
       }
     }
     storage.setItem(key, next);
+    // A terminal v2 save must also replace the living recovery snapshot.
+    // Otherwise a corrupt primary could resurrect a lost community.
+    if (state.version === 2 && state.gameOver) {
+      try {
+        storage.setItem(BACKUP_KEY, next);
+      } catch {
+        // If possible, invalidate the old snapshot instead of reviving it.
+        try { storage.removeItem(BACKUP_KEY); } catch {}
+      }
+      try { storage.removeItem(SAVE_KEY); } catch {}
+    }
     return true;
   } catch {
     return false;
