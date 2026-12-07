@@ -49,6 +49,9 @@ async function click(id) {
   await send("Input.dispatchMouseEvent",{type:"mouseReleased",...point,button:"left",clickCount:1});
 }
 async function escape() {
+  await send("Page.bringToFront");
+  await wait(()=>evaluate("document.hasFocus() && document.visibilityState===\'visible\'"),"focus before Escape");
+  await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
   const key={key:"Escape",code:"Escape",windowsVirtualKeyCode:27,nativeVirtualKeyCode:27};
   await send("Input.dispatchKeyEvent",{type:"keyDown",...key});
   await sleep(120);
@@ -232,6 +235,7 @@ try {
   await click("field-event-quiet");
   await wait(()=>evaluate("(()=>{const s=JSON.parse(localStorage.getItem('zombie404-save-v2'));return s.fieldEvents.includes('elisenda') && s.community.morale===56 && s.community.survivors[s.community.active].inventory.items.bandage===0})()"),"donation persisted");
   // A sleeper at close range wakes, and the changed role state survives the save.
+  await wait(()=>evaluate("!document.querySelector(\'#field-event\').open && !document.querySelector(\'#hud\').hidden"),"survivor dialog closed");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause infected fixture");
   await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;s.zombies=[{id:'qa-sleeper',x:31.5,y:18.5,hp:3,alive:true,role:'sleeper',awake:false,attackCooldown:0},{id:'qa-crawler',x:32.5,y:20.5,hp:3,alive:true,role:'crawler',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");

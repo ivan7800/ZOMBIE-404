@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
+import { paintVehicle, paintFieldVehicle, paintSupply, FIELD_VEHICLES } from "./roadsideArt.mjs";
 import { paintEnvironment, paintCampDetails } from "./environmentArt.mjs";
 import { facadeDetails, roofDetails, paintSurfaceDetails } from "./architectureArt.mjs";
 import { OUTDOOR_TERRAIN, paintOutdoorTerrain } from "./terrainArt.mjs";
@@ -436,57 +437,7 @@ function building(p: Pixels, kind: string) {
   }
 }
 function car(p: Pixels, direction: number, wreck = false) {
-  shadow(p, 15);
-  const angle = (direction * Math.PI) / 4;
-  const point = (a: number, b: number, h = 0): Point => {
-    const x = a * Math.cos(angle) - b * Math.sin(angle),
-      y = a * Math.sin(angle) + b * Math.cos(angle);
-    return [32 + Math.round((x - y) * 16), 48 + Math.round((x + y) * 8) - h];
-  };
-  const hull = (
-    color: string,
-    nose: number,
-    tail: number,
-    w: number,
-    h: number,
-  ) =>
-    p.poly(color, [
-      point(nose, -w, h),
-      point(nose, w, h),
-      point(tail, w, h),
-      point(tail, -w, h),
-    ]);
-  for (const a of [-0.42, 0.39])
-    for (const b of [-0.33, 0.33]) {
-      const [x, y] = point(a, b);
-      p.box(black, x - 2, y - 2, 5, 4);
-      p.box(tin[2], x, y - 1, 2);
-    }
-  hull(black, 0.69, -0.69, 0.35, 1);
-  hull(wreck ? rust[1] : "#365451", 0.66, -0.67, 0.35, 3);
-  hull(wreck ? rust[2] : "#729286", 0.65, -0.65, 0.33, 5);
-  hull("#2a4046", 0.25, -0.47, 0.28, 7);
-  hull(wreck ? stone[1] : "#a1b5a0", 0.05, -0.35, 0.23, 9);
-  // Door seams, reflections, windscreen and period bumpers follow heading.
-  for (const side of [-0.32, 0.32]) {
-    const a=point(-0.02,side,5), b=point(-0.02,side,2);
-    p.line("#263a39",a[0],a[1],b[0],b[1]);
-    const c=point(-0.32,side,6);
-    p.box(wreck ? "#683b32" : "#d0c3a0",c[0],c[1],2);
-  }
-  const screenA=point(0.24,-0.23,7), screenB=point(0.24,0.23,7);
-  p.line("#95afb0", screenA[0],screenA[1],screenB[0],screenB[1]);
-  if (wreck) {
-    const dent=point(0.49,0.1,5);
-    p.box("#522e2a",dent[0]-1,dent[1],4,2);
-    p.line("#9d825e",dent[0],dent[1]-1,dent[0]+3,dent[1]+1);
-  }
-  for (const side of [-0.25, 0.25]) {
-    const [fx, fy] = point(0.64, side, 4);
-    const [bx, by] = point(-0.64, side, 4);
-    p.box(wreck ? stone[0] : amber, fx, fy, 2);
-    p.box(red, bx, by, 2);
-  }
+  paintVehicle(p, direction, wreck);
 }
 function fieldScene(p: Pixels, id: string, used: boolean) {
   if(id==="elisenda"||id==="miquel"){
@@ -502,11 +453,9 @@ function fieldScene(p: Pixels, id: string, used: boolean) {
     }
     return;
   }
-  if(id==="autobus"){
-    shadow(p,19,49);p.slab(32,49,17,7,10,rust);
-    p.line("#c0a367",17,35,33,43,3);p.line("#394d4d",33,42,47,34,4);
-    for(let i=0;i<4;i++){p.box("#293b3a",20+i*4,33+i*2,3,4);p.box("#99aaa0",20+i*4,33+i*2,3,1);}
-    p.box("#1c2221",19,48,5,4);p.box("#1c2221",41,45,5,4);if(used)p.box("#292d2a",43,40,4,5);return;
+  if (FIELD_VEHICLES.includes(id)) {
+    paintFieldVehicle(p, id, used);
+    return;
   }
   if(id==="torreta"){
     shadow(p,10,49);for(const x of [25,38])p.line("#83765a",x,28,x,49,2);
@@ -517,28 +466,6 @@ function fieldScene(p: Pixels, id: string, used: boolean) {
   if(id==="escondite"){
     shadow(p,7,49);p.slab(32,49,7,4,used?2:5,used?tin:cedar);
     p.poly(used?"#303b32":"#6c7557",[[24,43],[32,39],[41,43],[32,48]]);p.line("#898f6c",25,43,32,46);return;
-  }
-  if (id === "ambulancia" || id === "furgon") {
-    shadow(p, 18, 49);
-    const medical = id === "ambulancia";
-    const body: Ramp = medical ? chalk : tin;
-    p.slab(32,48,15,6,9,body);
-    p.poly("#233438",[[21,36],[31,30],[40,34],[32,39]]);
-    p.line("#b6c1af",22,36,31,31);
-    p.poly(medical ? "#afb7aa" : "#63776f",[[32,40],[45,34],[45,41],[32,47]]);
-    p.line(medical ? "#a64b3d" : "#d6ac6c",33,43,44,37,2);
-    if (medical) {
-      p.box("#ad483a",37,38,2,6); p.box("#ad483a",35,40,6,2);
-      p.box("#839caa",25,30,4,2); p.box("#a9c8ce",30,31,4,2);
-    } else {
-      p.box("#718280",34,38,6,3); p.box("#2a393a",35,39,4,1);
-    }
-    for (const [x,y] of [[19,45],[29,51],[42,43]]) {
-      p.box("#151b1c",x,y,5,4); p.box("#797d71",x+1,y+1,2,2);
-    }
-    p.box("#a75b46",44,42,2,2);
-    if (used) p.poly("#252c2a",[[18,36],[23,38],[23,46],[18,44]]);
-    return;
   }
   shadow(p, 10, 50);
   if (id === "caseta") {
@@ -557,26 +484,7 @@ function fieldScene(p: Pixels, id: string, used: boolean) {
 }
 
 function container(p: Pixels, kind: string, used: boolean) {
-  const ramp = used
-    ? tin
-    : kind === "fuel"
-      ? rust
-      : kind === "medicine" || kind === "med"
-        ? chalk
-        : cedar;
-  shadow(p, 7);
-  p.slab(32, 49, 6, 3, used ? 2 : 5, ramp);
-  if (used) {
-    p.poly(black, [
-      [27, 45],
-      [32, 42],
-      [37, 45],
-      [32, 47],
-    ]);
-    return;
-  }
-  p.box(kind === "medicine" || kind === "med" ? red : amber, 31, 43, 3, 2);
-  if (kind === "ammo") p.line(amber, 27, 44, 30, 46);
+  paintSupply(p, kind, used);
 }
 
 // Flat floor details remain below actors; no new collision geometry.
