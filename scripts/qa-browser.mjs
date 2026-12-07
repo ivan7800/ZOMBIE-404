@@ -82,6 +82,8 @@ try {
   });
   await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true});});
   await send("Page.enable");await send("Runtime.enable");
+  await send("Page.bringToFront");
+  await send("Emulation.setFocusEmulationEnabled",{enabled:true});
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
@@ -102,16 +104,23 @@ try {
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
   await evaluate("(()=>{const s=document.querySelector('#saveSlot');s.value='1';s.dispatchEvent(new Event('change'));})()");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),false);
-  await evaluate("(()=>{window.__qaPad={connected:true,index:0,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__qaPad]});document.querySelector('#continueGame').focus();})()");
+  await evaluate("(()=>{window.__qaPad={connected:true,index:0,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{window.__qaPoll=(window.__qaPoll||0)+1;return [window.__qaPad]}});document.querySelector('#continueGame').focus();})()");
   await wait(()=>evaluate("document.querySelector('#gamepadStatus').textContent.includes('conectado')"),"gamepad detected");
-  await sleep(250);
+  const neutral = async()=>{
+    const n=await evaluate("window.__qaPoll||0");
+    await wait(()=>evaluate("document.hasFocus() && (window.__qaPoll||0)>="+(n+4)),"four gamepad polls while focused");
+  };
+  await neutral();
   await evaluate("window.__qaPad.buttons[0]={pressed:true,value:1}");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"resume using gamepad");
   await evaluate("window.__qaPad.buttons[0]={pressed:false,value:0}");
-  await sleep(250);
+  await neutral();
   await evaluate("window.__qaPad.axes=[0.8,0]");
-  await sleep(700);
-  await evaluate("window.__qaPad.axes=[0,0];window.__qaPad.buttons[9]={pressed:true,value:1}");
+  await neutral();
+  await sleep(900);
+  await evaluate("window.__qaPad.axes=[0,0]");
+  await neutral();
+  await evaluate("window.__qaPad.buttons[9]={pressed:true,value:1}");
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"gamepad pause");
   await evaluate("window.__qaPad.buttons[9]={pressed:false,value:0}");
   const moved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).player");
@@ -158,7 +167,8 @@ try {
   await sleep(350);
   await capture("05-niebla");
   // Exercise the real notebook, including accessibility meters and section navigation.
-  await evaluate("document.querySelector('[data-action=notebook]').click()");
+  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+  await send("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
   await wait(()=>evaluate("document.querySelector('#notebook').open"),"notebook open");
   assert.equal(await evaluate("document.querySelectorAll('#notebookMeters meter').length"),2);
   assert.equal(await evaluate("document.querySelectorAll('#notebookRows .notebook-category').length"),2);
