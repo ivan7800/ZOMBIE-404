@@ -9,6 +9,7 @@ import {
   shotTargets,
 } from "../core/arsenal.mjs";
 import { buildActorAtlas, ACTOR_SCALE } from "../art/actorAtlas";
+import {eyeFrame,eyeLevel} from "../art/infectedEyes.mjs";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
 import { worldArtSpec } from "../art/hdWorldArt.mjs";
@@ -2668,6 +2669,11 @@ export class GameScene extends Phaser.Scene {
     offset: number,
   ) {
     const active = this.state.community.survivors[this.state.community.active];
+    const room=this.state.inside?.siteId, weatherEnabled=this.registry.get("weatherEffects")!==false;
+    const climate=weatherEnabled&&!room?weatherAt(this.state.time):{fog:0,rain:0};
+    const shade=room?interiorLight(room).shade:cinematicLight(this.state.time,weatherEnabled).shade;
+    const lightLevel=this.registry.get("lighting")??"full";
+    const blocked=this.obstacles();
     for (const z of zombies) {
       if (z.alive) continue;
       const at = iso(z.x, z.y);
@@ -2746,12 +2752,11 @@ export class GameScene extends Phaser.Scene {
       if (isPlayer) {
         this.marker(at.x, y + 4, 0xe8c98e);
       }
+      const frame=dormant?12:actorAnimationFrame(back,moving,isPlayer?this.attackPulse>0:(this.enemyAttackPose.get(actor.position as Zombie)??0)>this.state.time,phase);
+      const range=distance(player,actor.position);
+      const eyes=!isPlayer&&range<=8?eyeLevel({visible:hasLineOfSight(player,actor.position,blocked),range,shade,fog:climate.fog,rain:climate.rain,time:this.visualClock,seed:actor.position.x+actor.position.y,reduced:this.reducedMotion,lighting:lightLevel,dormant}):0;
       sprite
-        .setFrame(
-          actor.palette +
-            ":" +
-            (dormant?12:actorAnimationFrame(back, moving, isPlayer?this.attackPulse>0:(this.enemyAttackPose.get(actor.position as Zombie)??0)>this.state.time, phase)),
-        )
+        .setFrame(eyeFrame(actor.palette,frame,eyes))
         .setPosition(Math.round(at.x), Math.round(y))
         .setDepth(this.artDepth(y))
         .setFlipX(flip)
