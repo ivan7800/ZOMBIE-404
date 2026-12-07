@@ -66,3 +66,7 @@ Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixel
 ## WORLD REBORN III — Living Dead World
 
 10 sprites ambientales reemplazados en el atlas real: encina, roble otoñal, pino, cuatro matorrales, farola, barricada y escombros. Cuatro estados de los campamentos existentes de Elisenda y Miquel reciben objetos narrativos diferenciados sin ocultar al NPC ni añadir interacciones. Se mantienen los identificadores, dimensiones de 64 px, anclas y posiciones del mundo. Seis pruebas unitarias ejecutadas con Node 22 sobre comandos de dibujo, determinismo, variedad, límites y validación de entradas. No se ha ejecutado Phaser ni validado visualmente en Chrome. Los vehículos, señales nuevas y expansión de atrezo quedan pendientes; main se conserva sin cambios. CI sigue bloqueado y no se declara completa la fase.
+
+## WORLD REBORN IV — Forgotten Roads
+
+Se sustituyen 30 fotogramas existentes (8 coches, 4 restos, 6 estados de vehículos de campo y 12 de cajas, incluido el alias médico). Cabinas y cristales, ruedas, luces, oxidación, carrocerías y portones abiertos; los suministros conservan sus estados lleno/vacío. Se mantienen los nombres de fotograma, anclas, mapas, colisiones y guardados. Seis pruebas unitarias del nuevo módulo ejecutadas con Node 22: límites de dibujo, determinismo, direcciones, estados y entradas inválidas. No se han añadido señales nuevas ni cambiado la colocación de objetos. La compilación de Phaser y la revisión visual siguen pendientes. No se fusiona ni publica mientras CI no se recupere.
