@@ -2182,7 +2182,7 @@ export class GameScene extends Phaser.Scene {
       const frame = prop.kind === "car" ? `wreck:${prop.variant}` : prop.kind;
       this.outdoor.push(
         this.newArt(frame, a.x, a.y + originY).setScale(
-          PIXEL * (prop.kind === "rubble" ? 0.68 : 0.86),
+          worldArtSpec(frame, WORLD_ATLAS, PIXEL * (prop.kind === "rubble" ? 0.68 : 0.86)).scale,
         ),
       );
     }

@@ -4,11 +4,13 @@ import {HD_DETAILS,hdDetailPixels} from '../src/art/hdWorldArt.mjs';
 import {HD_BUILDINGS,hdBuildingPixels} from '../src/art/hdArchitecture.mjs';
 import {HD_FIXTURE_IDS,hdFixturePixels} from '../src/art/hdInteriorArt.mjs';
 import {atlasLayout} from '../src/art/atlasLayout.mjs';
+import {HD_VEHICLES,hdVehiclePixels} from '../src/art/hdVehicleArt.mjs';
 // SVG contact sheets are exact native art, not gameplay screenshots.
 const groups=[
  ['hd-buildings',Object.keys(HD_BUILDINGS).map(k=>['building:'+k,hdBuildingPixels(k)])],
  ['hd-details',HD_DETAILS.map(k=>['detail:'+k,hdDetailPixels(k)])],
- ['hd-furniture',HD_FIXTURE_IDS.map(name=>{const [,s,v]=name.split(':');return [name,hdFixturePixels(s,+v)];})]
+ ['hd-furniture',HD_FIXTURE_IDS.map(name=>{const [,s,v]=name.split(':');return [name,hdFixturePixels(s,+v)];})],
+ ['hd-vehicles',HD_VEHICLES.map(name=>[name,hdVehiclePixels(name)])]
 ];
 const dir=resolve('qa-artifacts');await mkdir(dir,{recursive:true});
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

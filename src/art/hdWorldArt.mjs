@@ -1,3 +1,4 @@
+import {HD_VEHICLES} from "./hdVehicleArt.mjs";
 import {HD_FIXTURE_IDS} from "./hdInteriorArt.mjs";
 import {HD_BUILDINGS} from "./hdArchitecture.mjs";
 // Native 128px art for small environmental props; logical footprint remains 64px.
@@ -6,7 +7,7 @@ export const HD_CELL=128;
 export const HD_DENSITY=2;
 export const HD_DETAILS=Object.freeze(["paper","glass","medicine","bottle","basket","tools","oil","cable"]);
 export function worldArtSpec(frame,legacyKey,logicalScale){
- const hd=typeof frame==="string"&&((frame.startsWith("detail:")&&HD_DETAILS.includes(frame.slice(7)))||(frame.startsWith("building:")&&Object.hasOwn(HD_BUILDINGS,frame.slice(9)))||HD_FIXTURE_IDS.includes(frame));
+ const hd=typeof frame==="string"&&((frame.startsWith("detail:")&&HD_DETAILS.includes(frame.slice(7)))||(frame.startsWith("building:")&&Object.hasOwn(HD_BUILDINGS,frame.slice(9)))||HD_FIXTURE_IDS.includes(frame)||HD_VEHICLES.includes(frame));
  return {key:hd?HD_WORLD_ATLAS:legacyKey,scale:logicalScale/(hd?HD_DENSITY:1)};
 }
 export function hdDetailPixels(kind){
