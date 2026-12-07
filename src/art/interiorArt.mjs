@@ -141,7 +141,7 @@ export function paintInteriorFixture(p,site,variant){
   else{poly(accent,[[27,35],[35,31],[42,35],[34,40]]);line(wood[0],29,36,35,39);}
   break;
  case "sofa":
-  slab(32,49,12,5,4,wood);slab(32,45,11,5,4,cloth);slab(25,41,5,3,7,cloth);slab(36,38,5,2,7,cloth);line(cloth[0],31,35,31,42);box(cloth[3],28,36,3,2);break;
+  slab(32,49,12,5,4,wood);slab(32,45,11,5,4,cloth);slab(25,41,5,3,7,cloth);slab(36,38,5,2,7,cloth);line(cloth[0],31,35,31,42);box(cloth[3],28,36,3,2);line(cloth[0],26,40,31,42);line(cloth[3],34,40,38,38);box(wood[0],39,45,2,2);break;
  case "tv":
   slab(32,49,10,5,9,wood);slab(32,39,8,4,7,electronic);screen(25,28);box(steel[3],35,33,2);line(steel[2],31,23,26,18);line(steel[2],31,23,36,18);break;
  case "table":case "workbench":case "lab":case "counter":case "tools":
@@ -163,7 +163,7 @@ export function paintInteriorFixture(p,site,variant){
   slab(32,49,11,5,6,steel);
   if(kind==="press"){leg(24,41,13);leg(39,41,13);slab(32,29,10,5,3,rust);line(steel[2],32,28,32,38,3);box(red,37,35,3,2);}
   else if(kind==="motor"){slab(32,42,8,4,7,rust);for(let i=0;i<4;i++)line(dark,25+i*3,33+i,25+i*3,38+i);box(steel[3],35,32,4,3);line(dark,38,39,43,43,2);}
-  else if(kind==="centrifuge"){slab(32,42,7,4,5,medical);poly("#465e5b",[[25,31],[32,27],[39,31],[32,35]]);line("#a1b4a9",26,31,32,28);box(green,31,31,2,2);box(red,37,35,2);}
+  else if(kind==="centrifuge"){slab(32,42,7,4,5,medical);poly("#465e5b",[[25,31],[32,27],[39,31],[32,35]]);line("#a1b4a9",26,31,32,28);box(green,31,31,2,2);box(red,37,35,2);box(dark,33,38,4,2);box(green,34,38,2);line(medical[3],26,35,29,37);}
   else{for(let i=0;i<3;i++){line(steel[1],22+i*5,42,22+i*5,29,3);line(steel[3],23+i*5,41,23+i*5,30);line(steel[2],22+i*5,29,29+i*5,32,2);}box(red,30,32,4,2);}
   break;
  case "monitor":case "rack":case "radio":case "console":case "tickets":
@@ -178,7 +178,7 @@ export function paintInteriorFixture(p,site,variant){
   slab(32,49,11,5,10,wood);slab(32,39,12,6,2,medical);poly(paper,[[25,32],[31,29],[37,32],[31,35]]);line("#8f7650",31,30,31,35);for(const x of [22,39]){box("#b3a078",x,30,2,5);box("#e4bd7e",x,29);}
   break;
  case "luggage":
-  slab(30,49,8,4,5,wood);slab(36,43,6,3,5,rust);line(wood[3],28,37,33,39);line(steel[3],28,45,28,48);box(paper,35,36,3,2);break;
+  slab(30,49,8,4,5,wood);slab(36,43,6,3,5,rust);line(wood[3],28,37,33,39);line(steel[3],28,45,28,48);box(paper,35,36,3,2);line(wood[0],25,41,33,45);box(steel[3],30,42,2,2);line(rust[3],36,39,40,37);box(dark,36,36,2,1);break;
  default: throw new Error("Unmapped fixture "+kind);
  }
  // Location-specific small wear/label, safely within the common footprint.
