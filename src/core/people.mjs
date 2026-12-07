@@ -4,7 +4,9 @@ const PROFILES=Object.freeze({
  pau:{trait:"Pragmático",description:"Confía en el trabajo y las reparaciones.",preferred:"maintenance"},
  laia:{trait:"Inquieta",description:"Necesita explorar y recuperar la calma.",preferred:"garden"},
  mar:{trait:"Reservada",description:"Conoce los caminos y la vigilancia.",preferred:"guard"},
- nuria:{trait:"Metódica",description:"Mantiene la disciplina y el contacto.",preferred:"guard"}
+ nuria:{trait:"Metódica",description:"Mantiene la disciplina y el contacto.",preferred:"guard"},
+ elisenda:{trait:"Solidaria",description:"Busca proteger a los enfermos.",preferred:"medical"},
+ miquel:{trait:"Perseverante",description:"Reconstruye lo que otros abandonan.",preferred:"maintenance"}
 });
 export const JOBS=Object.freeze({rest:"Descanso",garden:"Huerto",medical:"Enfermería",maintenance:"Mantenimiento",guard:"Vigilancia"});
 const order=Object.keys(JOBS);
@@ -41,14 +43,14 @@ export function assignmentText(c,p){
  if(p===c.survivors[c.active])return "Expedición · tarea en pausa";
  return JOBS[p.job]??JOBS.rest;
 }
-export function expeditionMultiplier(p){return 1+(p.id==="laia"?.045:p.id==="mar"?.025:0);}
+export function expeditionMultiplier(p){const rank=p.xp>=90?.02:p.xp>=30?.01:0;return 1+(p.id==="laia"?.045:p.id==="mar"?.025:0)+rank;}
 export function dailyPeople(c,shortage){
  ensurePeople(c);
  const living=c.survivors.filter(p=>p.alive),active=c.survivors[c.active];
  let garden=0,medical=0,maintenance=0,guard=0;const notes=[];
  for(const p of living){
   const job=p===active?"rest":p.job;
-  const working=p!==active&&job!=="rest"&&jobAvailable(c,job)&&p.hp>=40&&p.fatigue<=65&&!shortage;
+  const working=p!==active&&job!=="rest"&&jobAvailable(c,job)&&p.hp>=40&&p.fatigue<=65&&p.stress<85&&!shortage;
   if(working){
    p.fatigue=clamp(p.fatigue+12);
    p.stress=clamp(p.stress+(personProfile(p).preferred===job?-4:3));

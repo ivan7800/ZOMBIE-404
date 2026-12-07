@@ -145,3 +145,7 @@ Diez roles. Blindado (galería) y Paciente cero (fábrica) son encuentros opcion
 ### SURVIVORS I — The Living (candidata)
 
 Personalidades, estrés, confianza y vínculos individuales persistentes. En el cuaderno se asignan tareas a quienes no están en expedición: descanso, huerto, enfermería, mantenimiento y vigilancia. Trabajan al amanecer si hay instalación, salud y suministros; vigilancia reduce presión del asedio y el huerto aporta una ración adicional. No se acumulan bonificaciones por duplicar tareas. La escasez y las pérdidas afectan relaciones y estrés. Laia y Mar tienen una pequeña ventaja de movimiento. Mar y Núria conservan su reclutamiento original; no se añaden nuevos reclutas en esta fase.
+
+### SURVIVORS II — Broken Bonds (candidata)
+
+Acoge a Elisenda y Miquel después de completar sus encuentros, a partir del día 3, pagando suministros. Cada recluta consume comida y puede ser controlado. Conversaciones significativas limitadas a una por persona y día; la tensión alta o el vínculo bajo abre dos decisiones: mediar compartiendo comida o imponer orden con coste emocional. Estrés severo pausa tareas. Tres objetivos personales opcionales reconocen acciones existentes y otorgan XP una vez; rangos de experiencia mejoran ligeramente el movimiento. Los criterios de los cinco finales permanecen; los nuevos reclutas pueden influir en el número de vivos. No hay abandono automático ni nuevos finales.

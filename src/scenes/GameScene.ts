@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import {personProfile,bond,assignmentText,cycleJob,expeditionMultiplier} from "../core/people.mjs";
+import {socialStatus,socialDecision,recruitOptions,recruitContact,skillRank,personalGoal,claimPersonalGoal} from "../core/social.mjs";
 import {
   WEAPONS,
   availableWeapons,
@@ -184,6 +185,8 @@ type State = {
     logs: string[];
     siege: number;
     relationships?: Record<string,number>;
+    socialDays?: Record<string,number>;
+    personalQuests?: string[];
   };
   inside: (Position & { siteId: string }) | null;
   interiors: Record<
@@ -1343,7 +1346,7 @@ export class GameScene extends Phaser.Scene {
             category:person.name+" · "+personProfile(person).trait,
             title: person.name,
             detail: person.alive
-              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · XP ${person.xp} · Estrés ${person.stress??20}/100 · Confianza ${person.trust??60}/100`
+              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · ${skillRank(person)} · XP ${person.xp} · Estrés ${person.stress??20}/100 · Confianza ${person.trust??60}/100`
               : "Falleció durante la expedición",
             action: "switch:" + person.id,
             button: person === current ? "En activo" : "Seleccionar",
@@ -1355,6 +1358,19 @@ export class GameScene extends Phaser.Scene {
             button:"Cambiar tarea",
             disabled:!atBase||!person.alive||person===current
           }]),
+          ...c.survivors.filter(p=>p.alive&&p!==current).flatMap(p=>{
+            const status=socialStatus(c,p);
+            const category="Conversaciones · "+p.name;
+            return status.conflict?[
+              {category,title:"Conflicto · "+p.name,detail:"La tensión está dañando vuestra convivencia.",action:"mediate:"+p.id,button:"Compartir 1 ración y mediar",disabled:!atBase||!status.available||c.resources.food<1},
+              {category,title:"Disciplina",detail:"Conserva provisiones, pero deteriora la confianza.",action:"discipline:"+p.id,button:"Imponer orden",disabled:!atBase||!status.available}
+            ]:[{category,title:"Hablar con "+p.name,detail:"Escuchar y reforzar el vínculo una vez al día.",action:"listen:"+p.id,button:"Conversar",disabled:!atBase||!status.available}];
+          }),
+          ...c.survivors.flatMap(p=>{
+            const goal=personalGoal(s,p.id);
+            return goal?[{category:"Objetivos personales",title:p.name+" · "+goal.title,detail:goal.detail,action:"goal:"+p.id,button:goal.claimed?"Completado":"Reconocer logro",disabled:!atBase||goal.claimed||!goal.ready}]:[];
+          }),
+          ...recruitOptions(s).map(p=>({category:"Acogida",title:p.name,detail:p.description+" · Disponible desde día 3",action:"contact:"+p.id,button:"Acoger · "+p.food+" comida"+(p.medicine?", "+p.medicine+" medicina":"")+(p.materials?", "+p.materials+" materiales":""),disabled:!atBase||!p.available})),
           ...((s.finale === "signal" || c.day >= 3) &&
           !c.survivors.some((person) => person.id === "mar")
             ? [
@@ -1519,6 +1535,9 @@ export class GameScene extends Phaser.Scene {
       this.switchActive(id);
       return "Superviviente seleccionado.";
     } else if (name === "job") message=cycleJob(this.state.community,id).message;
+    else if (["listen","mediate","discipline"].includes(name)) message=socialDecision(this.state,id,name).message;
+    else if (name==="contact") message=recruitContact(this.state,id).message;
+    else if (name==="goal") message=claimPersonalGoal(this.state,id).message;
     else if (name === "deposit") return this.deposit();
     else if (name === "upgrade") {
       const result = upgrade(this.state.community, id);
@@ -2660,7 +2679,7 @@ export class GameScene extends Phaser.Scene {
       {
         key: "survivor",
         position: player,
-        palette: ["aina", "pau", "laia", "mar", "nuria"].includes(active.id)
+        palette: ["aina", "pau", "laia", "mar", "nuria", "elisenda", "miquel"].includes(active.id)
           ? active.id
           : "aina",
         intent: undefined,

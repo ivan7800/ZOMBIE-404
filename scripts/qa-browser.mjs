@@ -270,6 +270,9 @@ try {
   await evaluate("Array.from(document.querySelectorAll('#notebookRows li')).find(e=>e.textContent.includes('Tarea · Descanso')&&e.querySelector('button:not(:disabled)')).querySelector('button').click()");
   await wait(()=>evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).community.survivors[1].job==='garden'"),"assignment saved");
   await capture("13-comunidad");
+  await evaluate("Array.from(document.querySelectorAll('#notebookRows li')).find(e=>e.textContent.includes('Hablar con Pau')&&e.querySelector('button:not(:disabled)')).querySelector('button').click()");
+  await wait(()=>evaluate("(()=>{const c=JSON.parse(localStorage.getItem('zombie404-save-v2')).community;return c.socialDays.aina===c.day&&c.socialDays.pau===c.day&&c.relationships['aina:pau']>=54})()"),"conversation saved");
+  await capture("14-conversaciones");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

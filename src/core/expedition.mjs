@@ -1,5 +1,6 @@
 import { prepareFieldEvents } from "./fieldEvents.mjs";
 import {ensurePeople} from "./people.mjs";
+import {ensureSocial} from "./social.mjs";
 import { normalizeRole, remotePatrolRole } from "./infected.mjs";
 import { prepareArsenal } from "./arsenal.mjs";
 import {
@@ -151,6 +152,7 @@ export function prepareRun(state) {
     survivor.xp = int(survivor.xp, 0, 9999);
   }
   ensurePeople(c);
+  ensureSocial(c);
   state.community = c;
   state.player.hp = c.survivors[c.active].hp;
   state.player.stamina = clampNumber(state.player.stamina, 0, 100, 100);

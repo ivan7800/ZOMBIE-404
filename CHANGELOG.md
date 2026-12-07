@@ -172,3 +172,8 @@ Los archivos `docs/V0.*.md` documentan las entregas anteriores. Sus resultados c
 - Personalidades, estrés, confianza y vínculos persistentes.
 - Cinco tareas del refugio y ventajas moderadas de exploración.
 - Consecuencias de escasez y duelo; seis regresiones y prueba de asignación real.
+
+## SURVIVORS II — Broken Bonds (en desarrollo)
+
+- Dos reclutas opcionales, conversaciones, decisiones de conflicto y consecuencias de estrés.
+- Tres objetivos personales y rangos de experiencia, sprites diferenciados y seis regresiones.

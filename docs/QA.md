@@ -153,3 +153,7 @@ Cinco regresiones sobre roles, migración, preparación, daño, interrupción y 
 ## SURVIVORS I
 
 Seis regresiones: migración, restricciones de tareas, producción limitada, escasez, duelo y defensa. Chrome prueba asignación desde el cuaderno y persistencia. Pendiente equilibrio manual de varios días y revisión de interfaz.
+
+## SURVIVORS II
+
+Seis regresiones: límites diarios, conflicto, disciplina, acogida, objetivos personales y estrés. Chrome amplía la prueba del cuaderno con conversación persistente. Pendiente ejecución completa de CI y prueba manual prolongada.
