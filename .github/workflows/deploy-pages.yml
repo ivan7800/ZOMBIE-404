@@ -38,6 +38,8 @@ jobs:
         continue-on-error: true
       - name: Run unit tests, five campaign routes and build
         run: npm run check
+      - name: Generate native art QA contact sheets
+        run: npm run qa:art
       - name: Chrome smoke test (production build and offline)
         run: npm run qa:browser
       - name: Upload visual QA screenshots
@@ -45,7 +47,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: visual-qa-${{ github.run_id }}
-          path: qa-artifacts/*.png
+          path: |
+            qa-artifacts/*.png
+            qa-artifacts/*.svg
+            qa-artifacts/hd-atlas-budget.json
           if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main'
