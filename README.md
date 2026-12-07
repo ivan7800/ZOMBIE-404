@@ -89,7 +89,7 @@ npm run check
 npm run dev
 ```
 
-`npm run check` ejecuta las pruebas y reconstruye `dist/`. `npm run desktop` abre esa compilación en Electron en un equipo con sesión gráfica. Para generar paquetes, ejecuta `npm run desktop:dist -- --win` en Windows o `npm run desktop:dist -- --linux` en Linux. La configuración incluye NSIS y portátil en Windows, y AppImage y DEB en Linux. Esta entrega contiene la configuración y la compilación web. El inicio gráfico de Electron y los instaladores quedan pendientes de validación en sus sistemas de destino.
+`npm run check` ejecuta pruebas unitarias, rutas de campaña y reconstruye `dist/`. `npm run qa:browser` prueba la compilación en Google Chrome (variable opcional `CHROME_BIN`). La instalación web no incluye Electron. El escritorio utiliza un árbol aislado en `desktop-tools/`: `npm run desktop:install`, `npm run desktop` y `npm run desktop:dist -- --win` / `--linux` mantienen las entradas de consola, pero **se bloquean si la auditoría nativa encuentra vulnerabilidades altas o críticas**. No distribuir instaladores hasta corregirlas y validar el empaquetado. El juego web y los lanzadores de navegador no dependen de Electron.
 
 ## Documentación
 

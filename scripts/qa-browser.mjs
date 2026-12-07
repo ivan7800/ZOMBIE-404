@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join, resolve, sep, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("../dist/", import.meta.url));
+const profile = await mkdtemp(join(tmpdir(), "zombie404-chrome-"));
+const prefix = "/ZOMBIE-404/";
+const mime = {".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json",".woff2":"font/woff2",".woff":"font/woff"};
+const server = createServer(async (req,res) => {
+  try {
+    const pathname = new URL(req.url, "http://localhost").pathname;
+    if (!pathname.startsWith(prefix)) throw Error("scope");
+    const path = resolve(root, decodeURIComponent(pathname.slice(prefix.length)) || "index.html");
+    if (!path.startsWith(resolve(root) + sep)) throw Error("path");
+    res.writeHead(200, {"Content-Type": mime[extname(path)] ?? "application/octet-stream", "Cache-Control":"no-store"});
+    res.end(await readFile(path));
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function wait(fn,label,ms=30000) {
+  const deadline = Date.now()+ms; let last;
+  while(Date.now()<deadline) {
+    try { const result=await fn(); if(result)return result; } catch(e){last=e;}
+    await sleep(100);
+  }
+  throw Error("Timeout: "+label+(last?": "+last.message:""));
+}
+let browser, ws, closed=false, browserError;
+let nextId=0; const pending=new Map(), errors=[];
+function send(method,params={}) {
+  const id=++nextId;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);
+    pending.set(id,{resolve,reject,timer});
+    ws.send(JSON.stringify({id,method,params}));
+  });
+}
+async function evaluate(expression) {
+  const r=await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true,userGesture:true});
+  if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);
+  return r.result.value;
+}
+async function click(id) {
+  const point=await evaluate("(()=>{const r=document.getElementById("+JSON.stringify(id)+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+  await send("Input.dispatchMouseEvent",{type:"mousePressed",...point,button:"left",clickCount:1});
+  await send("Input.dispatchMouseEvent",{type:"mouseReleased",...point,button:"left",clickCount:1});
+}
+async function escape() {
+  const key={key:"Escape",code:"Escape",windowsVirtualKeyCode:27,nativeVirtualKeyCode:27};
+  await send("Input.dispatchKeyEvent",{type:"keyDown",...key});
+  await sleep(120);
+  await send("Input.dispatchKeyEvent",{type:"keyUp",...key});
+}
+const ready=()=>evaluate("Boolean(document.querySelector('#game canvas') && document.querySelector('#newGame') && !document.querySelector('#newGame').disabled)");
+try {
+  await new Promise((r,j)=>{server.once("error",j);server.listen(0,"127.0.0.1",r);});
+  const url="http://127.0.0.1:"+server.address().port+prefix;
+  browser=spawn(process.env.CHROME_BIN||"google-chrome",["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--remote-debugging-port=0","--user-data-dir="+profile,"--window-size=1280,900","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","about:blank"],{stdio:"ignore"});
+  browser.once("error",e=>{browserError=e;});
+  const port=await wait(async()=>{if(browserError)throw browserError;return (await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0]},"Chrome startup");
+  const pages=await (await fetch("http://127.0.0.1:"+port+"/json/list",{signal:AbortSignal.timeout(5000)})).json();
+  const page=pages.find(p=>p.type==="page");assert.ok(page?.webSocketDebuggerUrl);
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  ws.addEventListener("message",e=>{
+    const m=JSON.parse(e.data);
+    if(m.id&&pending.has(m.id)){
+      const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
+      if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);
+    }
+    if(m.method==="Runtime.exceptionThrown")errors.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
+  });
+  await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true});});
+  await send("Page.enable");await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await send("Page.navigate",{url});
+  await wait(ready,"menu and Phaser canvas");
+  assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
+  await click("newGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"new game");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause");
+  const saved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2'))");
+  assert.equal(saved.version,2);assert.equal(saved.gameOver,false);
+  await wait(()=>evaluate("Boolean(navigator.serviceWorker.controller)"),"service worker active");
+  await send("Page.reload");
+  await wait(ready,"reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"resume save");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"second pause");
+  server.closeAllConnections();
+  await new Promise(r=>server.close(r));closed=true;
+  await send("Page.reload");
+  await wait(ready,"offline PWA reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"offline resume");
+  assert.deepEqual(errors,[]);
+  console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
+} finally {
+  ws?.close();
+  for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error("closed"));}
+  if(browser?.pid){const done=new Promise(r=>browser.once("exit",r));browser.kill();await Promise.race([done,sleep(3000)]);}
+  if(!closed){server.closeAllConnections();server.close();}
+  await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:200});
+}

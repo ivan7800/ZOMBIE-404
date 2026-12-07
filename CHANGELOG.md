@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## FOUNDATION II · en desarrollo
+
+- Árbol de dependencias web aislado de Electron y sus herramientas.
+- Bloqueo de instalación/ejecución/empaquetado nativo ante alertas altas o críticas.
+- Prueba Chrome de arranque, pausa, guardado y recuperación offline bajo subdirectorio.
+- Chunk Phaser separado de la lógica del juego.
+
 ## FOUNDATION · en desarrollo
 
 - La recuperación de guardados respeta la muerte permanente y evita recuperar una copia viva tras una partida terminal.
