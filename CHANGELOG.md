@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## FOUNDATION · en desarrollo
+
+- La recuperación de guardados respeta la muerte permanente y evita recuperar una copia viva tras una partida terminal.
+- Cuatro pruebas de regresión adicionales.
+- Las cinco rutas de campaña forman parte de `npm run check`; CI valida pull requests y audita dependencias.
+- Sin cambios de versión de distribución ni del formato v2.
+
 ## 0.19.0 · Luces en la niebla
 
 - Iluminación isométrica con noche fría, crepúsculo cálido, farolas, luces de emergencia, linterna y faros que respetan obstáculos, niebla y luz de disparos y explosiones.

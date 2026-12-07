@@ -8,10 +8,11 @@
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run test && npm run build",
+    "check": "npm run test && npm run qa:campaign && npm run build",
     "desktop": "electron .",
     "desktop:dist": "npm run build && electron-builder",
-    "play": "node scripts/play.mjs"
+    "play": "node scripts/play.mjs",
+    "qa:campaign": "node scripts/qa-campaign.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.2.8",
