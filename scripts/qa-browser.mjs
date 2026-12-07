@@ -264,6 +264,16 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Dedicated frontal infected fixture in a storm. Preserve previous sleeper and crawler assertions.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.time=180;s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.zombies=[{id:'qa-red-eyes-walker',x:27.5,y:18.5,hp:3,alive:true,role:'walker',attackCooldown:10},{id:'qa-red-eyes-runner',x:29.5,y:16.5,hp:3,alive:true,role:'runner',attackCooldown:10}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"red eyes night fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"red eyes night fixture");
+  await sleep(350);
+  await capture("11b-red-eyes-night");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"red eyes fixture pause");
   // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
   await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
