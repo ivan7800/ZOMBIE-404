@@ -137,3 +137,7 @@ Siete roles: caminante, corredor, bruto, chillador, acechador, dormido y reptant
 ### INFECTED II — The Horde (candidata)
 
 Octavo rol: rastreador (oído y memoria superiores). Tras perder contacto, los infectados buscan en hasta dos puntos próximos a la última posición conocida y abandonan la búsqueda al vencer su plazo. Separación moderada de grupos, asaltantes que avanzan a Can Lluc aunque no vean al jugador, ruido de pasos y visibilidad según iluminación física, movimiento y niebla. El indicador de ruido no revela enemigos ocultos. No se aumenta el presupuesto de patrullas ni el daño base.
+
+### INFECTED III — Patient Zero (candidata)
+
+Diez roles. Blindado (galería) y Paciente cero (fábrica) son encuentros opcionales para partidas nuevas. Preparan un golpe dirigido a un punto fijo; esquivarlo o interrumpirlo con escopeta/carga permite contraatacar durante recuperación. Armadura reduce un punto de daño salvo recuperación; daño base de armas y finales originales intactos. Recompensas limitadas por capacidad, bonificación de XP y guardado inmediato; no reaparecen. Las partidas previas mantienen sus enemigos. El estado temporal de preparación no se guarda.

@@ -145,3 +145,7 @@ Seis regresiones: perfiles, despertar, persistencia, patrullas, alertas y límit
 ## INFECTED II
 
 Seis regresiones sobre búsqueda limitada, sigilo, separación, rastreador y asedio. Prueba de GameScene sin renderer verifica persecución, última posición conocida, olvido y avance hacia Can Lluc. Chrome comprueba indicador de ruido y estado guardado de infectados. Pendiente equilibrio manual.
+
+## INFECTED III
+
+Cinco regresiones sobre roles, migración, preparación, daño, interrupción y recompensa única. Simulación GameScene prueba esquiva, contraataque y golpe; Chrome prueba HUD y guardado del encuentro de fábrica. No se afirma equilibrio manual ni se añaden jefes obligatorios al final.

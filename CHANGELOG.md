@@ -161,3 +161,8 @@ Los archivos `docs/V0.*.md` documentan las entregas anteriores. Sus resultados c
 - Rastreador, investigación de última posición, búsqueda local limitada y olvido.
 - Separación de grupos, avance de asaltantes hacia Can Lluc, pasos audibles y sigilo ambiental.
 - Indicador de ruido, seis regresiones y simulación de IA integrada.
+
+## INFECTED III — Patient Zero (en desarrollo)
+
+- Blindado y Paciente cero en encuentros opcionales, ataques anticipables de punto fijo y recuperación vulnerable.
+- Recompensas únicas, animaciones de ataque, aviso visual y textual; cinco regresiones e integración de IA.

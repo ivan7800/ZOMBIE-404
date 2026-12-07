@@ -241,6 +241,17 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"elite fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#eliteStatus').hidden && document.querySelector('#eliteStatus').textContent.includes('PACIENTE CERO')"),"elite HUD");
+  await wait(()=>evaluate("['windup','recovery'].includes(document.querySelector('#eliteStatus').dataset.phase)"),"elite telegraph or recovery");
+  await capture("12-paciente-cero");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"elite pause");
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).interiors.fabrica.zombies[0].role"),"patient_zero");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

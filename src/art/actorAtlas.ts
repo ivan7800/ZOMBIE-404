@@ -16,6 +16,8 @@ const palettes = {
   sleeper: ["#3c463d","#66745b","#969a76","#3c3b30","#b3a78a"],
   crawler: ["#473a31","#78604c","#b09a73","#3c322e","#a7a286"],
   tracker: ["#343f3b","#5c7669","#9cae92","#2b3c36","#b5aa88"],
+  armored: ["#3c403b","#69716a","#a6ac9c","#353b36","#b6aa89"],
+  patient_zero: ["#423334","#775b50","#b8a085","#3e2e2e","#b8ac84"],
   brute: ["#393743", "#686572", "#97917d", "#2b272b", "#a2a17f"],
 } as const;
 type Actor = keyof typeof palettes;
@@ -52,7 +54,8 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   const [dark, cloth, light, hair, skin] = palettes[id];
   const ink = "#1a2023",
     blood = "#934e43";
-  const brute = id === "brute",
+  const armored=id==="armored",zero=id==="patient_zero";
+  const brute = id === "brute"||armored||zero,
     runner = id === "runner",
     walker = id === "walker";
   const screecher = id === "screecher",
@@ -140,6 +143,14 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
     if(brute){rect(ink,2,torsoY+4,4,8);rect(cloth,3,torsoY+5,3,5);rect(light,4,torsoY+3,3,2);}
     if(runner){rect(ink,7,torsoY+7,2,5);rect(skin,18,torsoY+6,3,4);}
     if(lurker){rect(dark,5,headY+1,4,5);rect(ink,7,torsoY+3,3,6);}
+  }
+  if(armored){
+    rect(ink,5,torsoY,14,10);rect("#69736c",6,torsoY+1,12,8);rect("#b6b9a2",7,torsoY+1,10,2);
+    rect("#414f4b",7,torsoY+5,10,2);rect("#909a8c",headX-1,headY-1,10,3);rect(ink,headX,headY+3,8,2);
+  }
+  if(zero){
+    rect("#827860",4,torsoY+2,5,7);rect("#a79572",3,torsoY+3,3,5);rect("#9f8b6a",15,torsoY+1,4,8);
+    rect("#b3aa83",headX-2,headY+1,3,6);rect("#54443a",headX+1,headY+4,2,2);
   }
   if(tracker){
     rect(dark,headX-2,headY,3,7);rect(dark,headX+7,headY,3,7);rect(light,headX-1,headY+1,1,4);rect(light,headX+8,headY+1,1,4);

@@ -740,3 +740,5 @@ dialog {
 @media(max-width:600px){#notebook nav{grid-template-columns:repeat(3,minmax(0,1fr));}#notebookMeters{grid-template-columns:1fr;}#notebookRows li{padding:.5rem;}#roomSign{font-size:.55rem;}}
 
 #threatStatus{font-size:.62rem;letter-spacing:.065em;margin-top:.25rem;color:#c3cdb5;line-height:1.35} #threatStatus[data-noise="MEDIO"]{color:#e2bf7b} #threatStatus[data-noise="ALTO"]{color:#f0a887} @media(max-width:600px){#threatStatus{font-size:.55rem;letter-spacing:.025em}}
+
+#eliteStatus{font-size:.67rem;font-weight:bold;letter-spacing:.035em;margin-top:.3rem;color:#e3cda4;background:#302c25;border-left:3px solid #a68a62;padding:.3rem .4rem}#eliteStatus[data-phase="windup"]{color:#ffce93;border-color:#e0a261}#eliteStatus[data-phase="recovery"]{color:#c2d7b2;border-color:#85b692}
