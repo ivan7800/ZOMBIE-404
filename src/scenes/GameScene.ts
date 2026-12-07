@@ -21,7 +21,7 @@ import {
 } from "../core/equipment.mjs";
 import { packResource, depositBackpack } from "../core/logistics.mjs";
 import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
-import { fieldEvents, resolveFieldEvent } from "../core/fieldEvents.mjs";
+import { fieldEvents, resolveFieldEvent, fieldEventVisible } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
 import {
   INTERIOR_W,
@@ -303,6 +303,9 @@ const roomFirstLines: Record<string, string> = {
   hospital:"El tablón de urgencias sigue lleno. No queda nadie para llamar a los pacientes.",
   estacion:"El reloj del andén está detenido. El último tren no llegó.",
   cementerio:"El registro acaba antes del último entierro. La tierra sigue húmeda.",
+  casa:"Una mesa puesta y un teléfono descolgado. Nadie ha recogido nada.",
+  masoveria:"Huele a madera húmeda y conservas. El huerto está abandonado.",
+  tunel:"La galería termina en una compuerta cerrada. Escuchas pasos detrás del muro.",
 };
 
 export class GameScene extends Phaser.Scene {
@@ -623,6 +626,8 @@ export class GameScene extends Phaser.Scene {
 
   private district() {
     const { x, y } = this.state.player;
+    if(x>=26&&y<8)return "Els Til·lers · Urbanización";
+    if(y>=26&&x<7)return "Can Roure · Caminos rurales";
     if(x>=26&&y>=26)return "La Vall · Distrito ferroviario";
     if(x>=26)return "Les Comes · Hospital y extrarradio";
     if(y>=26)return "Sant Roc · Camposanto y caminos";
@@ -1385,7 +1390,7 @@ export class GameScene extends Phaser.Scene {
           sites: SITES,
           loot: s.loot.filter((item) => !item.taken),
           fieldEvents: (fieldEvents as FieldEvent[]).filter(
-            (item) => !s.fieldEvents.includes(item.id),
+            (item) => !s.fieldEvents.includes(item.id) && fieldEventVisible(item,s.player),
           ),
           vehicle: s.vehicle,
           base: BASE,
@@ -2211,7 +2216,7 @@ export class GameScene extends Phaser.Scene {
         point.x,
         point.y + originY,
       );
-      if (!used) this.marker(point.x, point.y + originY + 5, 0x94cad1);
+      if (!used && fieldEventVisible(event,s.player)) this.marker(point.x, point.y + originY + 5, 0x94cad1);
     }
     const car = iso(s.vehicle.x, s.vehicle.y);
     const angle = s.vehicle.angle;
@@ -2339,7 +2344,7 @@ export class GameScene extends Phaser.Scene {
         });
       }
       for (const event of fieldEvents as FieldEvent[])
-        if (!s?.fieldEvents.includes(event.id))
+        if (!s?.fieldEvents.includes(event.id) && fieldEventVisible(event,s?.player))
           glow(event, 58, "#8dc0d0", 0.42);
       if (s?.community.facilities.lookout) glow(BASE, 145, "#f4d192", 0.63);
     }

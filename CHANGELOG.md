@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## THE VALLEY II · rutas olvidadas (en desarrollo)
+
+- Casa, masovería y galería de mantenimiento; tres hallazgos opcionales y alijo sin marcador a distancia.
+- Patrullas exteriores distribuidas hacia el área ampliada, sin aumentar presupuesto diario ni alterar apariciones iniciales.
+- Cuatro regresiones y pruebas Chrome de entrada y salida de nuevos interiores.
+
 ## THE VALLEY I · expansión oriental y meridional (en desarrollo)
 
 - Mapa de 34×34 casillas, tres nuevos distritos y carreteras secundarias.

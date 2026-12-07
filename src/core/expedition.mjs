@@ -25,7 +25,7 @@ import {
   inventoryWeight,
   hasLineOfSight,
 } from "./survival.mjs";
-import { generateWorld, initialLoot, initialZombies } from "./world.mjs";
+import { generateWorld, initialLoot, initialZombies, OUTER_PATROLS } from "./world.mjs";
 import { prepareVehicle } from "./vehicle.mjs";
 
 export const DIFFICULTIES = Object.freeze({
@@ -108,7 +108,8 @@ export function prepareRun(state) {
   const c = validCommunity(state.community) ? state.community : newCommunity();
   if (
     !validCommunity(state.community) &&
-    state.community?.survivors?.every((s) => s && s.alive === false)
+    Array.isArray(state.community?.survivors) && state.community.survivors.length > 0 &&
+    state.community.survivors.every((s) => s && s.alive === false)
   ) {
     for (const survivor of c.survivors)
       Object.assign(survivor, { hp: 0, alive: false });
@@ -410,9 +411,12 @@ export function advanceCommunity(state) {
   ];
   const patrolBudget = Math.min(6, profile.patrols + Math.floor(c.day / 6));
   let spawned = 0;
-  for (const [index, pos] of corners.entries()) {
+  // Rotate one remote candidate into the daily budget; no additional global cap.
+  const outerIndex=(c.day-1)%OUTER_PATROLS.length;
+  const candidates=[{index:6+outerIndex,pos:OUTER_PATROLS[outerIndex]},...corners.map((pos,index)=>({index,pos}))];
+  for (const {index,pos} of candidates) {
     if (spawned >= patrolBudget || livingEnemies.length >= 24) break;
-    if (profile.patrols === 3 && (index + c.day) % 2) continue;
+    if (index < 6 && profile.patrols === 3 && (index + c.day) % 2) continue;
     if (
       distance(pos, state.player) < 6 ||
       livingEnemies.some((z) => distance(z, pos) < 1.8) ||

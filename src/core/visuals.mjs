@@ -39,6 +39,9 @@ const ROOM_DETAILS = {
  evacuacion:{sign:"EVACUACIÓ · SORTIDA",note:"Maletas abiertas y formularios esperan a quienes no llegaron.",objects:["paper","basket","bottle","paper"]},
  hospital:{sign:"HOSPITAL · URGÈNCIES",note:"Las listas de triaje siguen abiertas. Alguien dejó las luces encendidas.",objects:["medicine","paper","glass","medicine"]},
  estacion:{sign:"ESTACIÓ · VIA 1",note:"El último billete lleva una fecha que nadie quiere recordar.",objects:["paper","basket","bottle","cable"]},
+ casa:{sign:"CARRER DELS TIL·LERS · 7",note:"La mesa sigue puesta para cuatro. Hay una mochila escolar junto a la puerta.",objects:["paper","basket","bottle","medicine"]},
+ masoveria:{sign:"CAN ROURE · MASOVERIA",note:"Las conservas llevan etiquetas del otoño de 1998.",objects:["basket","tools","bottle","paper"]},
+ tunel:{sign:"GALERIA · MANTENIMENT",note:"Las marcas de tiza terminan en la galería cerrada.",objects:["cable","oil","tools","glass"]},
  cementerio:{sign:"CEMENTIRI · SANT ROC",note:"Un registro de entierros termina en una página sin nombres.",objects:["tools","paper","oil","basket"]}
 };
 export function roomDetails(id){

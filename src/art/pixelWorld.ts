@@ -97,6 +97,9 @@ const amber = "#e6b374",
   teal = "#86bca8";
 
 export const floors: Record<string, Ramp> = {
+  casa:["#42362e","#61513d","#806951","#a08a6b"],
+  masoveria:["#393c2e","#545541","#747152","#96926c"],
+  tunel:["#2a373b","#3f4e50","#59696c","#80908d"],
   hospital:["#3b5350","#536d64","#80938b","#b3c2a8"],
   estacion:["#41413c","#585448","#80745c","#a89978"],
   cementerio:["#343b32","#4b5342","#6e7359","#969b7c"],
@@ -306,6 +309,9 @@ function mast(p: Pixels, x: number, y: number, height: number, lamp: string) {
   p.box(lamp, x + 2, y - height - 2, 3, 2);
 }
 const buildings: Record<string, [Ramp, string, number]> = {
+  casa:[cedar,amber,14],
+  masoveria:[stone,amber,16],
+  tunel:[tin,teal,14],
   hospital:[chalk,teal,19],
   estacion:[stone,amber,18],
   cementerio:[stone,amber,13],
@@ -371,6 +377,12 @@ function building(p: Pixels, kind: string) {
     p.line(signal, 33, foot - h - 1, 31 + w, foot - d - h);
   }
   switch (kind) {
+    case "casa":
+      p.box("#5c765e",18,27,6,6);p.line("#c4b38d",18,29,23,29);p.line("#564936",22,40,30,44,2);break;
+    case "masoveria":
+      p.box("#776747",17,37,8,7);p.line("#c3ac78",18,38,24,41);p.box("#687e5e",42,39,4,4);break;
+    case "tunel":
+      p.box("#172626",18,30,13,12);p.line("#89988e",18,29,31,29,2);p.line("#b8aa70",20,42,29,45,2);break;
     case "hospital":
       p.box("#c6d3bc",18,22,10,9);p.box(red,22,23,2,7);p.box(red,20,25,6,2);
       p.line(teal,35,34,48,27,2);p.box("#354847",20,42,5,4);
@@ -520,6 +532,22 @@ function car(p: Pixels, direction: number, wreck = false) {
   }
 }
 function fieldScene(p: Pixels, id: string, used: boolean) {
+  if(id==="autobus"){
+    shadow(p,19,49);p.slab(32,49,17,7,10,rust);
+    p.line("#c0a367",17,35,33,43,3);p.line("#394d4d",33,42,47,34,4);
+    for(let i=0;i<4;i++){p.box("#293b3a",20+i*4,33+i*2,3,4);p.box("#99aaa0",20+i*4,33+i*2,3,1);}
+    p.box("#1c2221",19,48,5,4);p.box("#1c2221",41,45,5,4);if(used)p.box("#292d2a",43,40,4,5);return;
+  }
+  if(id==="torreta"){
+    shadow(p,10,49);for(const x of [25,38])p.line("#83765a",x,28,x,49,2);
+    p.slab(32,33,10,5,7,cedar);p.slab(32,25,11,6,2,tin);
+    p.line("#9f9873",39,48,39,31,2);for(let y=34;y<48;y+=3)p.line("#9f9873",39,y,42,y);
+    if(!used)p.box(amber,28,30,3,2);return;
+  }
+  if(id==="escondite"){
+    shadow(p,7,49);p.slab(32,49,7,4,used?2:5,used?tin:cedar);
+    p.poly(used?"#303b32":"#6c7557",[[24,43],[32,39],[41,43],[32,48]]);p.line("#898f6c",25,43,32,46);return;
+  }
   if (id === "ambulancia" || id === "furgon") {
     shadow(p, 18, 49);
     const medical = id === "ambulancia";
@@ -626,6 +654,13 @@ function roomDetail(p: Pixels, kind: string) {
   }
 }
 function fixture(p: Pixels, kind: string, variant: number) {
+  if(kind==="casa"||kind==="masoveria"){
+    p.slab(32,49,10,5,8,cedar);p.slab(32,40,11,5,2,kind==="casa"?chalk:cedar);
+    p.box("#b2a17d",25,36,5,3);p.box("#847a59",35,42,3,4);return;
+  }
+  if(kind==="tunel"){
+    p.slab(32,49,10,5,10,tin);p.line("#88a09c",23,35,32,40,3);p.box("#b4a170",35,37,4,4);return;
+  }
   if(kind==="hospital"){
     p.slab(32,49,12,5,5,tin);p.slab(32,44,11,5,2,chalk);
     p.box("#c9d0b6",25,36,9,4);p.line("#718c84",34,41,41,37,2);
@@ -783,7 +818,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
     entries.push([`detail:${kind}`,p=>roomDetail(p,kind)]);
   for (const kind of Object.keys(buildings))
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
-  for (const id of ["ambulancia","furgon","caseta","generador"])
+  for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite"])
     for(const used of [false,true]) entries.push([`field:${id}:${Number(used)}`,p=>fieldScene(p,id,used)]);
   for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>{
     shadow(p,8,49);

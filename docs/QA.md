@@ -129,3 +129,7 @@ La tabla siguiente conserva el registro de aceptación de 0.11.0.
 | **No implementado** | Actos II a V, instalación de investigación jugable, desafíos independientes, relaciones complejas entre personajes, daño por partes del cuerpo y vehículos adicionales |
 
 Las pruebas de lógica incluyen navegación alrededor de obstáculos, prohibición de mordidas a través de paredes, munición por superviviente, migración, recuperación del guardado anterior, evacuación, muerte permanente, gastos de instalación, combustible, colisión y conservación de carga. El objetivo de calidad 9/10 queda sin evaluar externamente.
+
+## THE VALLEY II
+
+Cuatro regresiones de accesibilidad de nuevos puntos, patrullas, recompensa única y migración. Chrome amplía el recorrido de entradas y salidas con posiciones de prueba. Pendiente recorrido manual completo y evaluación del equilibrio.

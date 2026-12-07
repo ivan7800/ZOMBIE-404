@@ -121,3 +121,7 @@ Los interiores incluyen decoración ambiental sin alterar colisiones o botín. E
 ### THE VALLEY I (candidata)
 
 Mapa ampliado a 34×34. Hospital comarcal, estación de la Vall y caseta de Sant Roc son expediciones opcionales abiertas desde el comienzo, con suministros limitados y peligro interior. Los cinco actos y las posiciones históricas se conservan. No se ha aumentado aún la población exterior de infectados.
+
+### THE VALLEY II (candidata)
+
+Tres interiores opcionales adicionales: casa de Els Til·lers, Can Roure y galería de mantenimiento (sin salida alternativa). Tres hallazgos nuevos (autobús, torre y alijo oculto), con recompensa única. Una patrulla remota entra en el presupuesto diario existente. El alijo aparece en el mapa solo al acercarse. El mapa mantiene 34×34; no se añade teletransporte ni se alteran los cinco actos.
