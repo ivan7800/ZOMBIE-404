@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { paintAtlas } from "./atlasLayout.mjs";
 
 export const PIXEL = 3;
 export const WORLD_ATLAS = "valles-1998";
@@ -942,24 +943,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
       },
     ],
   );
-  const atlas = textures.createCanvas(
-    WORLD_ATLAS,
-    CELL * COLUMNS,
-    CELL * Math.ceil(entries.length / COLUMNS),
-  )!;
-  entries.forEach(([name, draw], i) => {
-    const x = (i % COLUMNS) * CELL,
-      y = Math.floor(i / COLUMNS) * CELL;
-    atlas.context.save();
-    atlas.context.translate(x, y);
-    atlas.context.beginPath();
-    atlas.context.rect(0, 0, CELL, CELL);
-    atlas.context.clip();
-    draw(new Pixels(atlas.context));
-    atlas.context.restore();
-    atlas.add(name, 0, x, y, CELL, CELL);
-  });
-  atlas.refresh();
-  atlas.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  return atlas;
+  const painters = entries.map(([name, draw]) => [name, (ctx: CanvasRenderingContext2D) => draw(new Pixels(ctx))]);
+  return paintAtlas(textures, WORLD_ATLAS, painters, CELL, CELL, COLUMNS,
+    Phaser.Textures.FilterMode.NEAREST) as Phaser.Textures.CanvasTexture;
 }

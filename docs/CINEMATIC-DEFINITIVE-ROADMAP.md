@@ -33,7 +33,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | Fase | Entrega | Estado |
 | --- | --- | --- |
 | 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
-| 01 | Art Engine: atlas, validación de recursos, pipeline | Pendiente |
+| 01 | Art Engine: atlas, validación de recursos, pipeline | Candidata aislada; integración y Chrome pendientes |
 | 02 | World Reborn: terreno, arquitectura, exteriores | Pendiente |
 | 03 | Interiors Reborn: identidad y recorridos | Pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
@@ -50,3 +50,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 El arte actual se genera mediante Canvas en src/art/pixelWorld.ts (celdas de 64) y src/art/actorAtlas.ts (24×32, 13 poses). Phaser se conserva. La fase 01 deberá evaluar recursos originales con atlas y anclas consistentes, filtro NEAREST y capturas reales; no sustituir el arte jugable por material promocional. El paso a nuevos recursos requiere pruebas y revisión visual, no solo filtros.
 
 No se fusiona #15 ni la rama de recuperación hasta verificar los controles completos y revisar resultados. No se declaran FPS, calidad 9.5, compatibilidad física ni publicación sin pruebas. Los cinco finales existentes, guardados v2, PWA y controles son requisitos de no regresión.
+
+## ART ENGINE 01 — contrato de atlas
+
+Rama cinematic-01-art-engine, aislada de main y basada en recovery. Los dos atlas procedimentales usan una implementación común que valida nombres, dimensiones y límite de 4096, separa celdas con un píxel transparente por lado, aplica recorte y elimina el atlas incompleto ante fallo. Conserva los nombres de fotogramas, tamaños lógicos 64×64 y 24×32, orden de poses, filtro NEAREST y offsets internos utilizados por el suelo. No cambia la jugabilidad ni los guardados. Cinco pruebas unitarias del módulo ejecutadas con Node 22 y un adaptador de texturas simulado; integración Phaser, compilación y capturas reales pendientes por bloqueo de CI y falta de acceso de red del entorno local. No se afirma una mejora gráfica visible ni se declara cerrada la fase 00.

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { paintAtlas } from "./atlasLayout.mjs";
 
 const width = 24;
 const height = 32;
@@ -28,27 +29,12 @@ export function buildActorAtlas(textures: Phaser.Textures.TextureManager) {
   const key = "valles-survivors";
   if (textures.exists(key)) return key;
   const rows = Object.keys(palettes) as Actor[];
-  const texture = textures.createCanvas(
-    key,
-    frames * width,
-    rows.length * height,
-  )!;
-  rows.forEach((id, row) => {
-    for (let frame = 0; frame < frames; frame++) {
-      const x = frame * width,
-        y = row * height;
-      texture.context.save();
-      texture.context.translate(x, y);
-      texture.context.beginPath();
-      texture.context.rect(0,0,width,height);
-      texture.context.clip();
-      paintActor(texture.context, id, frame);
-      texture.context.restore();
-      texture.add(id + ":" + frame, 0, x, y, width, height);
-    }
-  });
-  texture.refresh();
-  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  const entries: [string, (ctx: CanvasRenderingContext2D) => void][] = [];
+  for (const id of rows)
+    for (let frame = 0; frame < frames; frame++)
+      entries.push([id + ":" + frame, ctx => paintActor(ctx, id, frame)]);
+  paintAtlas(textures, key, entries, width, height, frames,
+    Phaser.Textures.FilterMode.NEAREST);
   return key;
 }
 
