@@ -94,7 +94,7 @@ export function shadowProfile(seconds, inside=false) {
   const t=Number.isFinite(seconds)?seconds:0;
   const phase=((t%360)+360)%360/360;
   const sun=Math.max(0,Math.cos(phase*Math.PI*2));
-  return {dx:Math.sin(phase*Math.PI*2)*(8+sun*11),dy:3+sun*5,alpha:0.17+sun*0.13};
+  return {dx:Math.sin(phase*Math.PI*2)*(8+sun*11),dy:3+sun*5,alpha:Math.min(0.3,0.17+sun*0.13)};
 }
 export function weatherBudget(level, reduced, width, height, rain) {
   if(level==="off"||reduced||!Number.isFinite(rain)||rain<=0.04)return 0;
