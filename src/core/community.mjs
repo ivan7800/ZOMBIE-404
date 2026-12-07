@@ -50,6 +50,12 @@ export const SITES = [
     amount: 1,
   },
 ];
+// Optional expansion sites; the seven campaign sites keep their coordinates.
+SITES.push(
+  {id:"hospital",name:"Hospital comarcal",x:29,y:10,resource:"medicine",amount:2},
+  {id:"estacion",name:"Estación de la Vall",x:30,y:30,resource:"fuel",amount:2},
+  {id:"cementerio",name:"Caseta del cementerio",x:8,y:30,resource:"materials",amount:2}
+);
 export const FACILITIES = {
   infirmary: {
     name: "Enfermería",

@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## THE VALLEY I
+
+Ampliación de 26×26 a 34×34. Cuatro regresiones verifican rutas a todos los sitios, migración de guardados, saqueo opcional y coordenadas ampliadas. La geometría, los objetivos y el formato v2 originales permanecen. La prueba de vehículo comprueba el cruce del límite anterior y el choque en el límite nuevo. Chrome comprueba entrada y salida de los tres edificios mediante posiciones de prueba, sin sustituir el recorrido manual completo de la zona añadida.
+
 ## Forgotten Places
 
 Cuatro nuevas regresiones sobre decoración, rótulos y efectos. Chrome comprueba cuaderno, medidores, mapa y renderizado de los siete interiores mediante guardados de prueba aislados. Capturas archivadas en CI; no sustituyen una revisión artística manual.

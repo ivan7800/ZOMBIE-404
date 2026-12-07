@@ -117,3 +117,7 @@ Tres ranuras independientes: la primera conserva exactamente las claves de guard
 ### Forgotten Places
 
 Los interiores incluyen decoración ambiental sin alterar colisiones o botín. El cuaderno agrupa mochila y almacén con medidores de capacidad. La señalización catalana aparece en el HUD al entrar en cada sala. No se cambia el formato de guardado.
+
+### THE VALLEY I (candidata)
+
+Mapa ampliado a 34×34. Hospital comarcal, estación de la Vall y caseta de Sant Roc son expediciones opcionales abiertas desde el comienzo, con suministros limitados y peligro interior. Los cinco actos y las posiciones históricas se conservan. No se ha aumentado aún la población exterior de infectados.

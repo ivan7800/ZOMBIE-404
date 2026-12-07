@@ -189,6 +189,28 @@ try {
     await sleep(250);
     await capture("07-"+id);
   }
+  // New exterior approach and three actual enter/exit interactions.
+  for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"]]){
+    await escape();
+    await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause expansion "+id);
+    await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
+    await send("Page.reload");
+    await wait(ready,"reload expansion "+id);
+    await click("continueGame");
+    await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"exterior expansion "+id);
+    await sleep(200);
+    await capture("08-exterior-"+id);
+    const interact={key:"e",code:"KeyE",windowsVirtualKeyCode:69,nativeVirtualKeyCode:69};
+    await send("Input.dispatchKeyEvent",{type:"keyDown",...interact});
+    await sleep(180);
+    await send("Input.dispatchKeyEvent",{type:"keyUp",...interact});
+    await wait(()=>evaluate("document.querySelector('#roomSign').textContent.includes("+JSON.stringify(sign)+") && !document.querySelector('#roomSign').hidden"),"enter "+id);
+    await capture("09-interior-"+id);
+    await send("Input.dispatchKeyEvent",{type:"keyDown",...interact});
+    await sleep(180);
+    await send("Input.dispatchKeyEvent",{type:"keyUp",...interact});
+    await wait(()=>evaluate("document.querySelector('#roomSign').hidden"),"exit "+id);
+  }
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {
