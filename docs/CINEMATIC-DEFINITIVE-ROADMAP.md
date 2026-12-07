@@ -1,0 +1,52 @@
+# ZOMBIE-404 — TIERRA MUERTA: CINEMATIC DEFINITIVE EDITION
+
+Estado: fase 00 en curso (2026-12-07). No es GOLD ni una publicación.
+
+## Línea base y bloqueo
+
+- main: 36e68f43175c34dc9d54b4b399280ad70ed2f3fe. Último build/deploy correcto: https://github.com/ivan7800/ZOMBIE-404/actions/runs/47896664003.
+- PR #13: 2928c31aee5039562648c48ecd8580aa008244b8.
+- PR #14: 134fdd3262923dd27b14b9c610a9ead122d52408, un commit sobre #13, sin divergencia.
+- PR #15: d5edde5a0cae6530366f63fcf9e90d57320bf49b, dos commits sobre #14, sin divergencia.
+- #13: startup_failure, 0 jobs; #14 sin ejecución en su SHA; #15: probe startup_failure, 0 jobs. No hay evidencia de un error del motor en esos arranques. Causa exacta de Actions sin confirmar.
+- La prueba mínima no necesita checkout ni permisos. No cambiar el workflow de producción para saltar comprobaciones. No activar facturación.
+- El entorno de esta revisión no pudo resolver github.com para clonar; las pruebas completas del juego están pendientes. La consulta HTTP independiente a Pages tampoco fue posible. AGENTS.md no existe en main según la API.
+
+## Herramienta reproducible de recuperación
+
+scripts/qa-recovery.mjs reproduce los pasos de instalación, auditoría de producción y web, auditoría nativa informativa, check (tests, campaña, build) y QA Chrome. Exige SHA exacto y checkout limpio, guarda logs e informe JSON en un directorio temporal e interrumpe los pasos bloqueantes ante fallo. No despliega ni modifica configuraciones de GitHub. Node 22+, Git y Chrome compatibles son necesarios; npm requiere conexión a su registro. Usa un clon desechable.
+
+Ejemplo desde la raíz de la rama cinematic-00-recovery (PowerShell):
+
+    node scripts/qa-recovery.mjs (git rev-parse HEAD)
+
+En Linux:
+
+    node scripts/qa-recovery.mjs "$(git rev-parse HEAD)"
+
+Para validar el SHA original de #15, guardar el script fuera del clon y ejecutarlo desde un checkout limpio de ese SHA, pasándolo explícitamente.
+
+Verificación de la herramienta: node --check y cinco escenarios con un repositorio de prueba y npm simulado (éxito, fallo bloqueante, fallo nativo informativo, SHA erróneo, árbol sucio). No equivale a ejecutar los tests reales. Windows físico pendiente. Los logs pueden contener detalles locales: revisar antes de compartir.
+
+## Fases y puertas de aceptación
+
+| Fase | Entrega | Estado |
+| --- | --- | --- |
+| 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
+| 01 | Art Engine: atlas, validación de recursos, pipeline | Pendiente |
+| 02 | World Reborn: terreno, arquitectura, exteriores | Pendiente |
+| 03 | Interiors Reborn: identidad y recorridos | Pendiente |
+| 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
+| 05 | Cinematic Light: clima y luces | Pendiente |
+| 06 | Can Lluc Reborn: comunidad y refugio | Pendiente |
+| 07 | Combat & Vehicles | Pendiente |
+| 08 | The Last Days: campaña y finales | Pendiente |
+| 09 | Audio Reborn | Pendiente |
+| 10 | Premium UI | Pendiente |
+| 11 | Optimization y accesibilidad | Pendiente |
+| 12 | Release Candidate, QA 1–4 | Pendiente |
+| 13 | GOLD, distribución y publicación | Pendiente |
+
+El arte actual se genera mediante Canvas en src/art/pixelWorld.ts (celdas de 64) y src/art/actorAtlas.ts (24×32, 13 poses). Phaser se conserva. La fase 01 deberá evaluar recursos originales con atlas y anclas consistentes, filtro NEAREST y capturas reales; no sustituir el arte jugable por material promocional. El paso a nuevos recursos requiere pruebas y revisión visual, no solo filtros.
+
+No se fusiona #15 ni la rama de recuperación hasta verificar los controles completos y revisar resultados. No se declaran FPS, calidad 9.5, compatibilidad física ni publicación sin pruebas. Los cinco finales existentes, guardados v2, PWA y controles son requisitos de no regresión.
