@@ -52,5 +52,6 @@ export function synthVoice(family,variant){
  }
  const gain=peak>.0001?.76/peak:0;
  for(let i=0;i<n;i++)out[i]*=gain;
+ out[0]=0;out[n-1]=0;
  return out;
 }
