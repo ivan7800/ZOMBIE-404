@@ -29,9 +29,13 @@ test("each field encounter is reachable and may be claimed once across reloads",
     assert.ok(nextStep(BASE, event, blocked));
     const state = newRun("campaign", "survival");
     state.community.survivors[state.community.active].inventory.items = {};
+    if(event.trade){
+      const offer=event.trade.loud;
+      state.community.survivors[state.community.active].inventory.items={[offer.cost]:offer.count};
+    }
     const result = resolveFieldEvent(state, event.id, true);
-    assert.equal(result.amount, event.amount);
-    assert.equal(result.noise, event.noise);
+    assert.equal(result.amount, event.trade ? event.trade.loud.amount : event.amount);
+    assert.equal(result.noise, event.trade ? 0 : event.noise);
     const restored = prepareRun(JSON.parse(JSON.stringify(state)));
     assert.equal(resolveFieldEvent(restored, event.id, false), null);
   }

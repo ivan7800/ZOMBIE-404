@@ -42,6 +42,8 @@ const ROOM_DETAILS = {
  casa:{sign:"CARRER DELS TIL·LERS · 7",note:"La mesa sigue puesta para cuatro. Hay una mochila escolar junto a la puerta.",objects:["paper","basket","bottle","medicine"]},
  masoveria:{sign:"CAN ROURE · MASOVERIA",note:"Las conservas llevan etiquetas del otoño de 1998.",objects:["basket","tools","bottle","paper"]},
  tunel:{sign:"GALERIA · MANTENIMENT",note:"Las marcas de tiza terminan en la galería cerrada.",objects:["cable","oil","tools","glass"]},
+ fabrica:{sign:"FÀBRICA · ACCÉS RESTRINGIT",note:"La cadena de montaje se detuvo con el turno de noche dentro.",objects:["oil","tools","cable","glass"]},
+ refugio_oculto:{sign:"FONT SECA · REFUGI",note:"Dos tazas y una manta. Alguien dejó provisiones para el siguiente viajero.",objects:["paper","basket","bottle","medicine"]},
  cementerio:{sign:"CEMENTIRI · SANT ROC",note:"Un registro de entierros termina en una página sin nombres.",objects:["tools","paper","oil","basket"]}
 };
 export function roomDetails(id){
@@ -64,3 +66,6 @@ export function impactProfile(age,blast,reduced){
  const lifetime=blast?0.65:3;
  return {alpha:Math.max(0,Math.min(1,1-t/lifetime)),radius:reduced?12:(blast?21:12)+Math.min(t,0.5)*(blast?140:30),count:reduced?5:blast?24:10,ring:blast&&!reduced&&t<0.35};
 }
+
+// Secret sites are not listed at long range, but are always physically reachable.
+export function siteVisible(site,position){return !site.hidden || (!!position&&Math.hypot(site.x-position.x,site.y-position.y)<5);}

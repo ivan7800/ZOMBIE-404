@@ -1,5 +1,7 @@
 // All functions deterministic and independent from Phaser/Web Audio.
 export const PALETTES = Object.freeze({
+  fabrica:Object.freeze({floor:0x41494b,alternate:0x343b3c,wall:0x788681,fixture:0x62716c,accent:0xbba16d}),
+  refugio_oculto:Object.freeze({floor:0x5e5742,alternate:0x494737,wall:0x968a6b,fixture:0x7d7254,accent:0xe1c48c}),
   casa:Object.freeze({floor:0x615448,alternate:0x504438,wall:0x97816c,fixture:0x897152,accent:0xe1bb80}),
   masoveria:Object.freeze({floor:0x575843,alternate:0x454935,wall:0x8c8969,fixture:0x7d7651,accent:0xc2b67d}),
   tunel:Object.freeze({floor:0x39464a,alternate:0x2d393c,wall:0x65777b,fixture:0x586465,accent:0x8ac2b8}),
@@ -86,6 +88,8 @@ export function cinematicLight(seconds, enabled=true) {
   return {...base,shade:Math.min(0.7,base.shade+w.cloud*0.09),haze:Math.min(0.26,base.haze+w.fog*0.11)};
 }
 const ROOM_LIGHTS=Object.freeze({
+  fabrica:{tint:"#202c2e",shade:0.54,haze:0.06,color:"#b9c9b8",accent:"#d7a367",power:0.58},
+  refugio_oculto:{tint:"#312b20",shade:0.32,haze:0.025,color:"#edce95",accent:"#afc5a4",power:0.72},
   casa:{tint:"#33281e",shade:0.45,haze:0.04,color:"#edc591",accent:"#a8bbab",power:0.65},
   masoveria:{tint:"#2e2f21",shade:0.48,haze:0.05,color:"#dbc481",accent:"#b0c1a0",power:0.61},
   tunel:{tint:"#12252b",shade:0.57,haze:0.065,color:"#86b5b4",accent:"#d3a776",power:0.50},

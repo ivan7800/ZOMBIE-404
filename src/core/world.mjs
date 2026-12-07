@@ -28,6 +28,8 @@ const buildingTiles = {
   casa: [28, 5],
   masoveria: [4, 31],
   tunel: [27, 23],
+  fabrica: [32, 13],
+  refugio_oculto: [14, 31],
 };
 export const landmarks = Object.entries(buildingTiles).map(
   ([kind, [x, y]]) => ({
@@ -54,7 +56,8 @@ export function generateWorld() {
         Math.abs(y - 12) <= 1 ||
         (y === 6 && x > 2 && x < 23) ||
         ((x >= 26 || y >= 26) && (Math.abs(x - 28) <= 1 || Math.abs(y - 28) <= 1)) ||
-        (x >= 26 && y === 6) || (y >= 26 && x === 5)
+        (x >= 26 && y === 6) || (y >= 26 && x === 5) ||
+        (x >= 26 && y === 13) || (y >= 29 && x === 12)
       )
         roads.add(`${x},${y}`);
       if (

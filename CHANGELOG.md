@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## THE VALLEY III · No Man's Land (en desarrollo)
+
+- Fábrica industrial de alto riesgo, refugio oculto y caminos secundarios.
+- Dos supervivientes con intercambios de recursos atómicos y ayuda moral, recompensas únicas persistentes.
+- Cinco regresiones y recorrido Chrome ampliado.
+
 ## THE VALLEY II · rutas olvidadas (en desarrollo)
 
 - Casa, masovería y galería de mantenimiento; tres hallazgos opcionales y alijo sin marcador a distancia.

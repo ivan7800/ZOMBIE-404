@@ -1,4 +1,6 @@
-import { pickupEquipment } from "./equipment.mjs";
+import { pickupEquipment, activeInventory, syncEquipment } from "./equipment.mjs";
+import { addItem, consumeItem, ITEMS } from "./survival.mjs";
+import { clamp } from "./rules.mjs";
 import { packResource } from "./logistics.mjs";
 
 export const fieldEvents = [
@@ -63,6 +65,28 @@ fieldEvents.push(
   {id:"torreta",x:17.5,y:31.5,name:"La torre de vigilancia",detail:"Hay un cartucho en el suelo. La caja metálica contiene más.",quiet:"Recoger un cartucho",loud:"Forzar la caja · hasta 4 cartuchos",resource:"ammo",amount:4,noise:15},
   {id:"escondite",x:31.5,y:24.5,name:"El alijo oculto",detail:"Una lona cubre herramientas olvidadas. Levantar la chapa hará ruido.",quiet:"Recoger una pieza",loud:"Levantar la chapa · hasta 3 piezas",resource:"materials",amount:3,noise:10,hidden:true}
 );
+// Both options are explicit exchanges, not loud/quiet looting.
+fieldEvents.push(
+  {id:"elisenda",x:26.5,y:16.5,name:"Elisenda · La sanitaria",detail:"Una superviviente pide una venda para curar a su compañero. Puede ofrecerte dos raciones a cambio de otra venda, o agradecerte la ayuda sin comerciar.",quiet:"Donar 1 venda · +6 moral",loud:"Cambiar 1 venda por 2 raciones",trade:{quiet:{cost:"bandage",count:1,morale:6},loud:{cost:"bandage",count:1,give:"ration",amount:2}}},
+  {id:"miquel",x:23.5,y:31.5,name:"Miquel · El ferroviario",detail:"Miquel conserva un pequeño depósito de combustible. Necesita comida o piezas para reparar su refugio.",quiet:"Cambiar 1 ración por 1 bidón",loud:"Cambiar 2 piezas por 2 bidones",trade:{quiet:{cost:"ration",count:1,give:"fuelcan",amount:1},loud:{cost:"scrap",count:2,give:"fuelcan",amount:2}}}
+);
+function resolveTrade(state,event,loud){
+  const offer=event.trade[loud?"loud":"quiet"];
+  const inv=activeInventory(state);
+  // Transaction on a copy: failed payment or insufficient capacity cannot lose items.
+  const draft={capacity:inv.capacity,items:{...inv.items}};
+  if(!consumeItem(draft,offer.cost,offer.count))
+    return {amount:0,noise:0,message:"No llevas los suministros necesarios."};
+  if(offer.give&&!addItem(draft,offer.give,offer.amount))
+    return {amount:0,noise:0,message:"No hay espacio para completar el intercambio."};
+  inv.items=draft.items;
+  syncEquipment(state);
+  if(offer.morale)state.community.morale=clamp(state.community.morale+offer.morale,0,100);
+  state.fieldEvents.push(event.id);
+  const message=event.name+" · "+(offer.give?"Recibido: "+offer.amount+" "+ITEMS[offer.give].name+".":"Has ayudado a los supervivientes · moral mejorada.");
+  state.community.logs.push(message);
+  return {amount:offer.amount??1,noise:0,message};
+}
 export function fieldEventVisible(event,position){
   return !event.hidden || (!!position && Math.hypot(event.x-position.x,event.y-position.y)<5);
 }
@@ -74,7 +98,8 @@ export function prepareFieldEvents(value) {
 
 export function resolveFieldEvent(state, id, loud) {
   const event = fieldEvents.find((item) => item.id === id);
-  if (!event || state.fieldEvents.includes(id)) return null;
+  if (!event || state.gameOver || state.fieldEvents.includes(id)) return null;
+  if(event.trade)return resolveTrade(state,event,loud);
   const requested = loud ? event.amount : (event.quietAmount ?? 1);
   const amount = ["ammo", "medicine"].includes(event.resource)
     ? pickupEquipment(state, event.resource, requested)

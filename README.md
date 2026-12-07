@@ -125,3 +125,7 @@ Mapa ampliado a 34×34. Hospital comarcal, estación de la Vall y caseta de Sant
 ### THE VALLEY II (candidata)
 
 Tres interiores opcionales adicionales: casa de Els Til·lers, Can Roure y galería de mantenimiento (sin salida alternativa). Tres hallazgos nuevos (autobús, torre y alijo oculto), con recompensa única. Una patrulla remota entra en el presupuesto diario existente. El alijo aparece en el mapa solo al acercarse. El mapa mantiene 34×34; no se añade teletransporte ni se alteran los cinco actos.
+
+### THE VALLEY III (candidata)
+
+Fábrica de les Comes (tres infectados y suministros industriales) y refugio secreto de Font Seca (sin infectados iniciales, botín limitado, no es una nueva base). Elisenda y Miquel ofrecen intercambios de una sola vez; la ayuda a Elisenda aumenta la moral. Los costes salen de la mochila y los intercambios fallidos no gastan recursos. No son reclutables en esta fase. Se mantienen los cinco actos y el formato v2.
