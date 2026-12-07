@@ -57,7 +57,9 @@ SITES.push(
   {id:"cementerio",name:"Caseta del cementerio",x:8,y:30,resource:"materials",amount:2},
   {id:"casa",name:"Casa de la urbanización",x:27,y:5,resource:"food",amount:2},
   {id:"masoveria",name:"Masovería de Can Roure",x:5,y:31,resource:"food",amount:2},
-  {id:"tunel",name:"Túnel de mantenimiento",x:28,y:23,resource:"materials",amount:2}
+  {id:"tunel",name:"Túnel de mantenimiento",x:28,y:23,resource:"materials",amount:2},
+  {id:"fabrica",name:"Fábrica de les Comes",x:31,y:13,resource:"materials",amount:3},
+  {id:"refugio_oculto",name:"Refugio de la Font Seca",x:13,y:31,resource:"food",amount:2,hidden:true}
 );
 export const FACILITIES = {
   infirmary: {

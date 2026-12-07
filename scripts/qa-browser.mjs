@@ -190,7 +190,7 @@ try {
     await capture("07-"+id);
   }
   // New exterior approach and three actual enter/exit interactions.
-  for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"],["casa",27,5,"TIL·LERS"],["masoveria",5,31,"CAN ROURE"],["tunel",28,23,"GALERIA"]]){
+  for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"],["casa",27,5,"TIL·LERS"],["masoveria",5,31,"CAN ROURE"],["tunel",28,23,"GALERIA"],["fabrica",31,13,"FÀBRICA"],["refugio_oculto",13,31,"FONT SECA"]]){
     await escape();
     await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause expansion "+id);
     await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
@@ -211,6 +211,21 @@ try {
     await send("Input.dispatchKeyEvent",{type:"keyUp",...interact});
     await wait(()=>evaluate("document.querySelector('#roomSign').hidden"),"exit "+id);
   }
+  // Survivor transaction in the production UI, persisted across reload.
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause survivor fixture");
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=26.5;s.player.y=16.5;s.vehicle.driving=false;s.community.morale=50;s.community.survivors[s.community.active].inventory.items={bandage:1};localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"survivor fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"survivor exterior");
+  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"e",code:"KeyE",windowsVirtualKeyCode:69,nativeVirtualKeyCode:69});
+  await sleep(180);
+  await send("Input.dispatchKeyEvent",{type:"keyUp",key:"e",code:"KeyE",windowsVirtualKeyCode:69,nativeVirtualKeyCode:69});
+  await wait(()=>evaluate("document.querySelector('#field-event').open && document.querySelector('#field-event-title').textContent.includes('Elisenda')"),"survivor dialog");
+  await capture("10-superviviente");
+  await click("field-event-quiet");
+  await wait(()=>evaluate("(()=>{const s=JSON.parse(localStorage.getItem('zombie404-save-v2'));return s.fieldEvents.includes('elisenda') && s.community.morale===56 && s.community.survivors[s.community.active].inventory.items.bandage===0})()"),"donation persisted");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

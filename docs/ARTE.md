@@ -28,3 +28,7 @@ Hospital, estación y caseta del cementerio con fachadas, mobiliario, paletas, c
 ## THE VALLEY II
 
 Fachadas, mobiliario, paletas y perfiles de luz de tres interiores; arte original de autobús, torre y alijo. La galería es un interior sin conexión de paso. Nuevos caminos secundarios en el extrarradio.
+
+## THE VALLEY III
+
+Fábrica y refugio con arte original, cartelería y perfiles de luz; dos campamentos de supervivientes con estados antes y después del encuentro. El refugio no se marca en el mapa a distancia.

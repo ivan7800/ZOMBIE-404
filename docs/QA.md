@@ -133,3 +133,7 @@ Las pruebas de lógica incluyen navegación alrededor de obstáculos, prohibici�
 ## THE VALLEY II
 
 Cuatro regresiones de accesibilidad de nuevos puntos, patrullas, recompensa única y migración. Chrome amplía el recorrido de entradas y salidas con posiciones de prueba. Pendiente recorrido manual completo y evaluación del equilibrio.
+
+## No Man's Land
+
+Cinco regresiones verifican acceso, migración, enemigos, transacciones sin pérdida y persistencia. Chrome añade entrada/salida de fábrica y refugio y una donación a Elisenda desde el diálogo real con guardado de prueba. El equilibrio manual y FPS quedan pendientes.

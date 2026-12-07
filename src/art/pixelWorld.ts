@@ -97,6 +97,8 @@ const amber = "#e6b374",
   teal = "#86bca8";
 
 export const floors: Record<string, Ramp> = {
+  fabrica:["#30393a","#485254","#63706d","#91988b"],
+  refugio_oculto:["#403a2e","#5c543f","#827557","#a5926c"],
   casa:["#42362e","#61513d","#806951","#a08a6b"],
   masoveria:["#393c2e","#545541","#747152","#96926c"],
   tunel:["#2a373b","#3f4e50","#59696c","#80908d"],
@@ -309,6 +311,8 @@ function mast(p: Pixels, x: number, y: number, height: number, lamp: string) {
   p.box(lamp, x + 2, y - height - 2, 3, 2);
 }
 const buildings: Record<string, [Ramp, string, number]> = {
+  fabrica:[tin,amber,19],
+  refugio_oculto:[cedar,amber,12],
   casa:[cedar,amber,14],
   masoveria:[stone,amber,16],
   tunel:[tin,teal,14],
@@ -377,6 +381,10 @@ function building(p: Pixels, kind: string) {
     p.line(signal, 33, foot - h - 1, 31 + w, foot - d - h);
   }
   switch (kind) {
+    case "fabrica":
+      p.box("#394745",13,32,12,10);for(let i=0;i<4;i++)p.line("#657573",14,33+i*2,24,38+i);p.line("#b9a15f",14,43,29,48,2);p.box("#6c6d59",43,12,4,14);break;
+    case "refugio_oculto":
+      p.box("#5f7050",16,29,9,5);p.line("#a39369",18,32,25,36,2);p.box("#565f49",40,43,5,3);break;
     case "casa":
       p.box("#5c765e",18,27,6,6);p.line("#c4b38d",18,29,23,29);p.line("#564936",22,40,30,44,2);break;
     case "masoveria":
@@ -532,6 +540,18 @@ function car(p: Pixels, direction: number, wreck = false) {
   }
 }
 function fieldScene(p: Pixels, id: string, used: boolean) {
+  if(id==="elisenda"||id==="miquel"){
+    shadow(p,10,49);
+    p.slab(32,49,9,5,4,cedar);
+    p.poly(used?"#555e4b":"#887d55",[[19,41],[30,31],[43,39],[32,47]]);
+    p.line("#b1a77a",19,41,30,31);p.line("#665e43",30,31,43,39);
+    if(!used){
+      p.box("#252d2a",43,41,6,9);p.box(id==="elisenda"?"#a5bba9":"#9d8760",43,39,6,7);
+      p.box("#bf9976",44,34,4,5);p.box("#493e31",44,33,4,2);
+      p.box(id==="elisenda"?red:amber,45,41,2,2);
+    }
+    return;
+  }
   if(id==="autobus"){
     shadow(p,19,49);p.slab(32,49,17,7,10,rust);
     p.line("#c0a367",17,35,33,43,3);p.line("#394d4d",33,42,47,34,4);
@@ -654,6 +674,12 @@ function roomDetail(p: Pixels, kind: string) {
   }
 }
 function fixture(p: Pixels, kind: string, variant: number) {
+  if(kind==="fabrica"){
+    p.slab(32,49,12,5,11,tin);p.line("#b4a16e",22,35,32,40,2);p.box("#353c38",35,36,5,6);p.box(red,36,37,2,2);return;
+  }
+  if(kind==="refugio_oculto"){
+    p.slab(32,49,10,5,5,cedar);p.slab(32,44,10,5,2,chalk);p.box("#b2a57d",24,36,6,3);return;
+  }
   if(kind==="casa"||kind==="masoveria"){
     p.slab(32,49,10,5,8,cedar);p.slab(32,40,11,5,2,kind==="casa"?chalk:cedar);
     p.box("#b2a17d",25,36,5,3);p.box("#847a59",35,42,3,4);return;
@@ -818,7 +844,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
     entries.push([`detail:${kind}`,p=>roomDetail(p,kind)]);
   for (const kind of Object.keys(buildings))
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
-  for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite"])
+  for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite","elisenda","miquel"])
     for(const used of [false,true]) entries.push([`field:${id}:${Number(used)}`,p=>fieldScene(p,id,used)]);
   for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>{
     shadow(p,8,49);

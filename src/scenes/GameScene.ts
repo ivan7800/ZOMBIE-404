@@ -48,7 +48,7 @@ import {
   switchSurvivor,
   upgrade,
 } from "../core/community.mjs";
-import { visualProps, actorAnimationFrame, sceneryAccent, roomDetails, roomDecorations, impactProfile } from "../core/visuals.mjs";
+import { visualProps, actorAnimationFrame, sceneryAccent, roomDetails, roomDecorations, impactProfile, siteVisible } from "../core/visuals.mjs";
 import {
   MAP_SIZE,
   TILE_H,
@@ -306,6 +306,8 @@ const roomFirstLines: Record<string, string> = {
   casa:"Una mesa puesta y un teléfono descolgado. Nadie ha recogido nada.",
   masoveria:"Huele a madera húmeda y conservas. El huerto está abandonado.",
   tunel:"La galería termina en una compuerta cerrada. Escuchas pasos detrás del muro.",
+  fabrica:"Tres infectados ocupan la nave. Los repuestos merecen el riesgo.",
+  refugio_oculto:"El silencio de la Font Seca es diferente. Alguien dejó comida y vendas."
 };
 
 export class GameScene extends Phaser.Scene {
@@ -626,6 +628,8 @@ export class GameScene extends Phaser.Scene {
 
   private district() {
     const { x, y } = this.state.player;
+    if(x>=30&&y>=11&&y<16)return "Les Comes · Polígono industrial";
+    if(y>=29&&x>=11&&x<16)return "Font Seca · Caminos del bosque";
     if(x>=26&&y<8)return "Els Til·lers · Urbanización";
     if(y>=26&&x<7)return "Can Roure · Caminos rurales";
     if(x>=26&&y>=26)return "La Vall · Distrito ferroviario";
@@ -1387,7 +1391,7 @@ export class GameScene extends Phaser.Scene {
           player: s.player,
           size:MAP_SIZE,
           roads:[...this.roads],
-          sites: SITES,
+          sites: SITES.filter(site=>siteVisible(site,s.player)),
           loot: s.loot.filter((item) => !item.taken),
           fieldEvents: (fieldEvents as FieldEvent[]).filter(
             (item) => !s.fieldEvents.includes(item.id) && fieldEventVisible(item,s.player),
@@ -1402,7 +1406,7 @@ export class GameScene extends Phaser.Scene {
             title: "Masía de Can Lluc",
             detail: "Centro · Refugio y suministros",
           },
-          ...SITES.map((site: { name: string; x: number; y: number }) => ({
+          ...SITES.filter(site=>siteVisible(site,s.player)).map((site: { name: string; x: number; y: number }) => ({
             title: site.name,
             detail: `Coordenadas ${site.x}, ${site.y}`,
           })),
@@ -2161,6 +2165,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     for (const entrance of SITES) {
+      if(!siteVisible(entrance,s.player))continue;
       const a = iso(entrance.x, entrance.y);
       const room: Room = getInterior(entrance.id);
       const stocked =
