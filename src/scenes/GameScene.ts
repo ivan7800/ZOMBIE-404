@@ -8,7 +8,7 @@ import {
   combatSupplyReward,
   shotTargets,
 } from "../core/arsenal.mjs";
-import { buildActorAtlas } from "../art/actorAtlas";
+import { buildActorAtlas, ACTOR_SCALE } from "../art/actorAtlas";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
 import { worldArtSpec } from "../art/hdWorldArt.mjs";
@@ -2732,7 +2732,7 @@ export class GameScene extends Phaser.Scene {
         sprite = this.add
           .image(0, 0, this.actorTexture)
           .setOrigin(0.5, 0.91)
-          .setScale(2);
+          .setScale(ACTOR_SCALE);
         this.sprites.set(actor.key, sprite);
       }
       const shadow=shadowProfile(this.state.time,!!this.state.inside);

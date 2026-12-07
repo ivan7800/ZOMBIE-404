@@ -1,6 +1,6 @@
 # ZOMBIE-404 — TIERRA MUERTA: CINEMATIC DEFINITIVE EDITION
 
-Estado: CI recuperado (2026-12-07); main desplegada hasta Living Dead World III. No es GOLD.
+Estado: CI recuperado (2026-12-07); PR #21 integrado, despliegue pendiente. No es GOLD.
 
 ## Línea base y bloqueo
 
@@ -34,9 +34,9 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | --- | --- | --- |
 | 00 | Recovery: CI, candidatas y migraciones | Runner recuperado; main pasa CI y Pages |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Integrado y validado en main; revisión visual manual pendiente |
-| 02 | World Reborn: terreno, arquitectura, exteriores | I–III desplegadas; IV en validación independiente |
-| 03 | Interiors Reborn: identidad y recorridos | I integrada tras CI; II superficies en candidata |
-| 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
+| 02 | World Reborn: terreno, arquitectura, exteriores | I–IV integradas; arquitectura HD integrada, refinamiento de suelo en candidata |
+| 03 | Interiors Reborn: identidad y recorridos | I–II publicadas; mobiliario HD y recorridos pendientes |
+| 04 | Human & Infected: sprites, retratos, animaciones | 221 poses HD en candidata; nuevas direcciones/retratos pendientes |
 | 05 | Cinematic Light: clima y luces | Pendiente |
 | 06 | Can Lluc Reborn: comunidad y refugio | Pendiente |
 | 07 | Combat & Vehicles | Pendiente |
@@ -95,3 +95,7 @@ Base bffa089c: PR #19 validated run 47913528396 (195 tests, five routes, build, 
 ## HIGH DEFINITION II — The Forgotten Valley
 
 PR #20 merged at 6f57e17c after run 47915494355: 201/201 tests, five routes, build, Chrome offline. 18 native 128px building drawings routed to mixed atlas (26 frames, 1040×520), with original landmark IDs, logical widths/heights, normalized origins and existing collision/map geometry. Material-specific masonry, cladding, roofs, weathering and distinctive site signs. Old sprites retained as fallback data. Tests of all 18 native grids in JS isolate: exact transfer, deterministic unique drawings, footprint, palette, native fine pixels, routing. Six new Node regressions; prior building fallback expectation updated to unknown building because known buildings now route HD. No removed assertion of legacy fallback. Full CI and manual visual acceptance pending; do not merge until base deployment and candidate CI pass. No change to ground, actors, vehicles or gameplay.
+
+## OMEGA — ejecución integrada: revisión visual y actores HD
+
+PR #21 superó run 47916869773 (207 tests, cinco rutas, Chrome/PWA). Artefacto 16104221953: 33 capturas; inspección visual de 18 imágenes de Can Lluc, taller, ocho exteriores y ocho interiores. Edificios legibles y perspectiva conservada, pero ruido excesivo del suelo, interiores escasos y actores pequeños. No es aceptación artística GOLD. Run base 47916496879 intento 2 exitoso. PR #21 fusionado en d59ff3cd. Candidata: 221 frames nativos 48×64, 17 identidades y 13 IDs conservados, escala 1 frente a 2 anterior. Dos vistas y reflejo lateral conservados; no se afirma ocho direcciones ni retratos. Menor contraste de alta frecuencia del terreno: media de diferencias de luminancia entre vecinos de 30 tiles 13.57 → 9.01, medido sobre grids, no FPS ni calidad subjetiva. Regresiones aisladas de actor: 221 poses, límites, determinismo, transferencia, detalle nativo y variedad; seis tests Node preparados. No se modifican mapas, lógica, guardado ni controles. Full CI y revisión visual en el nuevo SHA pendientes.
