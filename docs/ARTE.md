@@ -24,3 +24,7 @@ Ocho tipos de detalles de suelo originales (papeles, cristal, medicinas, botella
 ## THE VALLEY I
 
 Hospital, estación y caseta del cementerio con fachadas, mobiliario, paletas, carteles y luz propios. Tres nuevos distritos al este y al sur, conectados por la carretera. La primera expansión conserva las ocho apariciones exteriores originales; el peligro adicional reside en los seis infectados interiores.
+
+## THE VALLEY II
+
+Fachadas, mobiliario, paletas y perfiles de luz de tres interiores; arte original de autobús, torre y alijo. La galería es un interior sin conexión de paso. Nuevos caminos secundarios en el extrarradio.

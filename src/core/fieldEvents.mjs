@@ -57,6 +57,16 @@ export const fieldEvents = [
   },
 ];
 
+// Added encounters preserve the original IDs and one-time rewards.
+fieldEvents.push(
+  {id:"autobus",x:32.5,y:16.5,name:"El autobús escolar",detail:"Entre los asientos queda una ración. El maletero se abre haciendo ruido.",quiet:"Recoger una ración",loud:"Forzar el maletero · hasta 3 raciones",resource:"food",amount:3,noise:12},
+  {id:"torreta",x:17.5,y:31.5,name:"La torre de vigilancia",detail:"Hay un cartucho en el suelo. La caja metálica contiene más.",quiet:"Recoger un cartucho",loud:"Forzar la caja · hasta 4 cartuchos",resource:"ammo",amount:4,noise:15},
+  {id:"escondite",x:31.5,y:24.5,name:"El alijo oculto",detail:"Una lona cubre herramientas olvidadas. Levantar la chapa hará ruido.",quiet:"Recoger una pieza",loud:"Levantar la chapa · hasta 3 piezas",resource:"materials",amount:3,noise:10,hidden:true}
+);
+export function fieldEventVisible(event,position){
+  return !event.hidden || (!!position && Math.hypot(event.x-position.x,event.y-position.y)<5);
+}
+
 export function prepareFieldEvents(value) {
   const source = Array.isArray(value) ? value : [];
   return fieldEvents.map(({ id }) => id).filter((id) => source.includes(id));
@@ -77,6 +87,7 @@ export function resolveFieldEvent(state, id, loud) {
     ammo: "cartuchos",
     food: "raciones",
     fuel: "bidones",
+    materials: "piezas",
   };
   const message = `${event.name} · +${amount} ${units[event.resource]}.`;
   state.community.logs.push(

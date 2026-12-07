@@ -25,6 +25,9 @@ const buildingTiles = {
   hospital: [30, 10],
   estacion: [31, 30],
   cementerio: [7, 30],
+  casa: [28, 5],
+  masoveria: [4, 31],
+  tunel: [27, 23],
 };
 export const landmarks = Object.entries(buildingTiles).map(
   ([kind, [x, y]]) => ({
@@ -50,7 +53,8 @@ export function generateWorld() {
         Math.abs(x - 12) <= 1 ||
         Math.abs(y - 12) <= 1 ||
         (y === 6 && x > 2 && x < 23) ||
-        ((x >= 26 || y >= 26) && (Math.abs(x - 28) <= 1 || Math.abs(y - 28) <= 1))
+        ((x >= 26 || y >= 26) && (Math.abs(x - 28) <= 1 || Math.abs(y - 28) <= 1)) ||
+        (x >= 26 && y === 6) || (y >= 26 && x === 5)
       )
         roads.add(`${x},${y}`);
       if (
@@ -94,3 +98,6 @@ export function initialZombies() {
     attackCooldown: 0,
   }));
 }
+
+// Fixed, reachable positions for daily patrols outside the historical map.
+export const OUTER_PATROLS=Object.freeze([{x:31.5,y:3.5},{x:32.5,y:20.5},{x:17.5,y:29.5},{x:3.5,y:32.5},{x:29.5,y:32.5}].map(Object.freeze));

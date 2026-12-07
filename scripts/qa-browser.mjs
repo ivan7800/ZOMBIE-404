@@ -190,7 +190,7 @@ try {
     await capture("07-"+id);
   }
   // New exterior approach and three actual enter/exit interactions.
-  for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"]]){
+  for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"],["casa",27,5,"TIL·LERS"],["masoveria",5,31,"CAN ROURE"],["tunel",28,23,"GALERIA"]]){
     await escape();
     await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause expansion "+id);
     await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");

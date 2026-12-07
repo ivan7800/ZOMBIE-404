@@ -54,7 +54,10 @@ export const SITES = [
 SITES.push(
   {id:"hospital",name:"Hospital comarcal",x:29,y:10,resource:"medicine",amount:2},
   {id:"estacion",name:"Estación de la Vall",x:30,y:30,resource:"fuel",amount:2},
-  {id:"cementerio",name:"Caseta del cementerio",x:8,y:30,resource:"materials",amount:2}
+  {id:"cementerio",name:"Caseta del cementerio",x:8,y:30,resource:"materials",amount:2},
+  {id:"casa",name:"Casa de la urbanización",x:27,y:5,resource:"food",amount:2},
+  {id:"masoveria",name:"Masovería de Can Roure",x:5,y:31,resource:"food",amount:2},
+  {id:"tunel",name:"Túnel de mantenimiento",x:28,y:23,resource:"materials",amount:2}
 );
 export const FACILITIES = {
   infirmary: {
