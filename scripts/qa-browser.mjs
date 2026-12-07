@@ -134,6 +134,11 @@ try {
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"offline resume");
   // Independent interior render fixture, after validating normal offline recovery.
+  // Resume can expose the HUD before the browser delivers the first active frame.
+  // Wait for the focused document and two animation frames, then use a genuine key.
+  await send("Page.bringToFront");
+  await wait(()=>evaluate("document.hasFocus() && document.visibilityState==='visible'"),"offline focus");
+  await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause for interior fixture");
   await evaluate("(()=>{const key='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(key));s.inside={siteId:'taller',x:4.5,y:5.5};localStorage.setItem(key,JSON.stringify(s));})()");
@@ -241,6 +246,33 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"elite fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#eliteStatus').hidden && document.querySelector('#eliteStatus').textContent.includes('PACIENTE CERO')"),"elite HUD");
+  await wait(()=>evaluate("['windup','recovery'].includes(document.querySelector('#eliteStatus').dataset.phase)"),"elite telegraph or recovery");
+  await capture("12-paciente-cero");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"elite pause");
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).interiors.fabrica.zombies[0].role"),"patient_zero");
+  // Notebook assignment in the real UI.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"community fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"community resumed");
+  await evaluate("document.querySelector('[data-action=notebook]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebook').open"),"community notebook");
+  await evaluate("document.querySelector('[data-tab=community]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebookRows').textContent.includes('Confianza')"),"personal dossier");
+  await evaluate("Array.from(document.querySelectorAll('#notebookRows li')).find(e=>e.textContent.includes('Tarea · Descanso')&&e.querySelector('button:not(:disabled)')).querySelector('button').click()");
+  await wait(()=>evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).community.survivors[1].job==='garden'"),"assignment saved");
+  await capture("13-comunidad");
+  await evaluate("Array.from(document.querySelectorAll('#notebookRows li')).find(e=>e.textContent.includes('Hablar con Pau')&&e.querySelector('button:not(:disabled)')).querySelector('button').click()");
+  await wait(()=>evaluate("(()=>{const c=JSON.parse(localStorage.getItem('zombie404-save-v2')).community;return c.socialDays.aina===c.day&&c.socialDays.pau===c.day&&c.relationships['aina:pau']>=54})()"),"conversation saved");
+  await capture("14-conversaciones");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

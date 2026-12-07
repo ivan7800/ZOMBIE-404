@@ -1,4 +1,5 @@
 // Role profiles are pure and independent of rendering and save storage.
+import {hasLineOfSight} from "./survival.mjs";
 const ROLES=Object.freeze({
  walker:Object.freeze({speed:1,sight:0,hearing:1,memory:2.8,damage:0,cooldown:1.45}),
  runner:Object.freeze({speed:1.55,sight:0,hearing:1,memory:2.8,damage:0,cooldown:0.9}),
@@ -8,6 +9,8 @@ const ROLES=Object.freeze({
  sleeper:Object.freeze({speed:1.08,sight:-0.45,hearing:1,memory:3.2,damage:0,cooldown:1.45}),
  crawler:Object.freeze({speed:0.66,sight:-0.8,hearing:1.15,memory:4.2,damage:-3,cooldown:1.8}),
  tracker:Object.freeze({speed:1.13,sight:-1.1,hearing:1.45,memory:5.2,damage:0,cooldown:1.45}),
+ armored:Object.freeze({speed:0.72,sight:0,hearing:0.95,memory:3.4,damage:3,cooldown:1.6}),
+ patient_zero:Object.freeze({speed:0.96,sight:0.6,hearing:1.1,memory:4.6,damage:6,cooldown:1.8}),
 });
 export function normalizeRole(role){return Object.hasOwn(ROLES,role)?role:"walker";}
 export function infectedProfile(role,distance=Infinity){
@@ -80,4 +83,47 @@ export function groupSeparation(enemy,allies){
  }
  const length=Math.hypot(x,y);
  return length>.35?{x:x*.35/length,y:y*.35/length}:{x,y};
+}
+
+
+// Optional elite encounters. Attack target is fixed at windup, never tracks the player.
+const ELITES=Object.freeze({
+ armored:Object.freeze({name:"Blindado",hp:6,range:1.65,radius:.8,windup:.8,recovery:1.6,armor:1}),
+ patient_zero:Object.freeze({name:"Paciente cero",hp:8,range:2.1,radius:.95,windup:1.05,recovery:2.05,armor:1})
+});
+export function eliteProfile(role){return Object.hasOwn(ELITES,role)?ELITES[role]:null;}
+export function startEliteAttack(role,now,target){
+ const p=eliteProfile(role);
+ if(!p||!Number.isFinite(now)||!Number.isFinite(target?.x)||!Number.isFinite(target?.y))return null;
+ const windup=now+p.windup,impactUntil=windup+.2;
+ return {target:{x:target.x,y:target.y},windup,impactUntil,recovery:impactUntil+p.recovery,struck:false};
+}
+export function elitePhase(attack,now){
+ if(!attack||now>=attack.recovery)return "ready";
+ if(now<attack.windup)return "windup";
+ if(now<attack.impactUntil&&!attack.struck)return "strike";
+ return "recovery";
+}
+export function eliteCanHit(role,attack,enemy,player,blocked){
+ const p=eliteProfile(role);
+ return !!p&&!!attack&&!attack.struck&&gap(player,attack.target)<=p.radius&&
+  gap(enemy,player)<=p.range+.12&&hasLineOfSight(enemy,player,blocked);
+}
+export function interruptElite(attack,now,stun){
+ if(elitePhase(attack,now)!=="windup"||stun<.9)return attack;
+ return {...attack,windup:now,impactUntil:now,recovery:now+1.25,struck:true};
+}
+export function eliteDamage(role,damage,attack,now){
+ const p=eliteProfile(role);
+ if(!p)return damage;
+ return Math.max(1,elitePhase(attack,now)==="recovery"?damage+1:damage-p.armor);
+}
+// Fixed identities only, no renewable elite rewards from random patrols.
+export function claimEliteReward(enemy){
+ if(enemy.alive||enemy.eliteRewarded===true)return null;
+ const isZero=enemy.id==="fabrica-z1"&&enemy.role==="patient_zero";
+ const isArmored=enemy.id==="tunel-z1"&&enemy.role==="armored";
+ if(!isZero&&!isArmored)return null;
+ enemy.eliteRewarded=true;
+ return isZero?{ammo:4,bandage:1,xp:18}:{ammo:2,bandage:0,xp:8};
 }

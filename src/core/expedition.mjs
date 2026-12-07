@@ -1,4 +1,6 @@
 import { prepareFieldEvents } from "./fieldEvents.mjs";
+import {ensurePeople} from "./people.mjs";
+import {ensureSocial} from "./social.mjs";
 import { normalizeRole, remotePatrolRole } from "./infected.mjs";
 import { prepareArsenal } from "./arsenal.mjs";
 import {
@@ -149,6 +151,8 @@ export function prepareRun(state) {
     survivor.infection = clampNumber(survivor.infection, 0, 100);
     survivor.xp = int(survivor.xp, 0, 9999);
   }
+  ensurePeople(c);
+  ensureSocial(c);
   state.community = c;
   state.player.hp = c.survivors[c.active].hp;
   state.player.stamina = clampNumber(state.player.stamina, 0, 100, 100);
@@ -369,7 +373,7 @@ export function advanceCommunity(state) {
     const pressure = Math.max(0, Math.min(8,
       3 + profile.siege + Math.min(4, Math.floor(c.day / 6)) -
       c.facilities.barricades * 2 - c.facilities.lookout -
-      (livingNuria ? 1 : 0) - routeSupport));
+      (livingNuria ? 1 : 0) - routeSupport - summary.work.guard));
     c.siege += 1;
     const unresolvedSiege = state.zombies.some((z) => z.siegeDay !== undefined && z.alive);
     const atBase = !unresolvedSiege && !state.inside && distance(state.player, BASE) <= 3.25;
@@ -524,6 +528,7 @@ export function recruitGuide(state) {
     xp: 30,
     inventory: inventoryFor("Guardabosques"),
   });
+  ensurePeople(c);
   c.morale = Math.min(100, c.morale + 7);
   c.logs.push(
     `Día ${c.day}: Mar se une al refugio. Conoce los senderos de la Serra.`,
@@ -583,6 +588,7 @@ export function resolveContact(state, choice) {
         inventory: inventoryFor("Radiooperadora"),
       });
     }
+    ensurePeople(c);
     c.resources.food += 3;
     c.morale = clamp(c.morale + 10, 0, 100);
     result =

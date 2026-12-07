@@ -40,3 +40,7 @@ Dos paletas y siluetas originales: dormido (pose tumbada y estado despierto), re
 ## INFECTED II
 
 Rastreador con paleta y silueta propias, cadencia de búsqueda más lenta e indicador textual de ruido. El movimiento reducido fija la fase de animación.
+
+## INFECTED III
+
+Blindado con casco y protección; Paciente cero con silueta pesada y paleta propia. Aviso de ataque, área objetivo fija y poses de ataque, además de estado textual y vida en HUD. Sin destellos nuevos.

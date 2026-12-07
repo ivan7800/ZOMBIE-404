@@ -199,6 +199,22 @@ function reload(s) {
  assert.equal(scene.intents.get(raider).phase,"siege");assert.ok(raider.x>9);
  console.log("AI: witness, bounded search, forgetting and siege approach passed.");
 }
+// Elite attacks use the real scene: a sidestep misses; recovery takes bonus damage.
+{
+ const {scene}=setup("story"),s=scene.state;
+ const z={id:"qa-elite",x:16.5,y:16.5,hp:8,alive:true,role:"patient_zero",attackCooldown:0};
+ s.zombies=[z];s.player.x=18;s.player.y=16.5;s.time=1;
+ const hp=s.player.hp;scene.updateEnemies(.05,new Set());
+ const attack=scene.specialAttacks.get(z);assert.ok(attack);assert.equal(attack.target.x,18);
+ s.player.y=18;s.time=attack.windup+.01;scene.updateEnemies(.05,new Set());
+ assert.equal(s.player.hp,hp);assert.equal(attack.struck,true);
+ scene.damageEnemy(z,3,.48);assert.equal(z.hp,4);
+ const other={id:"qa-armored",x:16.5,y:16.5,hp:6,alive:true,role:"armored",attackCooldown:0};
+ s.zombies=[other];s.player.x=17.5;s.player.y=16.5;s.time=10;
+ scene.updateEnemies(.05,new Set());const windup=scene.specialAttacks.get(other);assert.ok(windup);
+ s.time=windup.windup+.01;scene.updateEnemies(.05,new Set());assert.ok(s.player.hp<hp);
+ console.log("Elite AI: telegraph, sidestep, recovery counterattack and hit passed.");
+}
 const runs = [
   ["story", "signal", "invite", "warn", "station", "alarm", 0, "rescue"],
   [

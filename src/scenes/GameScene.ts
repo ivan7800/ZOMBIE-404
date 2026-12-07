@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import {personProfile,bond,assignmentText,cycleJob,expeditionMultiplier} from "../core/people.mjs";
+import {socialStatus,socialDecision,recruitOptions,recruitContact,skillRank,personalGoal,claimPersonalGoal} from "../core/social.mjs";
 import {
   WEAPONS,
   availableWeapons,
@@ -23,7 +25,7 @@ import { packResource, depositBackpack } from "../core/logistics.mjs";
 import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
 import { fieldEvents, resolveFieldEvent, fieldEventVisible } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
-import { infectedProfile, sleeping, shouldWake, nearbyAlert, advanceInvestigation, stealthVisibility, movementNoise, noiseLabel, groupSeparation } from "../core/infected.mjs";
+import { infectedProfile, sleeping, shouldWake, nearbyAlert, advanceInvestigation, stealthVisibility, movementNoise, noiseLabel, groupSeparation, eliteProfile, startEliteAttack, elitePhase, eliteCanHit, eliteDamage, interruptElite, claimEliteReward } from "../core/infected.mjs";
 import {
   INTERIOR_W,
   INTERIOR_H,
@@ -108,6 +110,7 @@ type Zombie = Position & {
   attackCooldown: number;
   role: string;
   awake?: boolean;
+  eliteRewarded?: boolean;
   siegeDay?: number;
   resolved?: boolean;
 };
@@ -134,6 +137,9 @@ type Survivor = {
   bleed: number;
   infection: number;
   xp: number;
+  job?: string;
+  stress?: number;
+  trust?: number;
   loaded: number;
   inventory: { capacity: number; items: Record<string, number> };
 };
@@ -178,6 +184,9 @@ type State = {
     sites: string[];
     logs: string[];
     siege: number;
+    relationships?: Record<string,number>;
+    socialDays?: Record<string,number>;
+    personalQuests?: string[];
   };
   inside: (Position & { siteId: string }) | null;
   interiors: Record<
@@ -195,6 +204,7 @@ type State = {
     trunk: { capacity: number; items: Record<string, number> };
   };
 };
+type EliteAttack = {target:Position;windup:number;impactUntil:number;recovery:number;struck:boolean};
 type Intent = {
   phase?: "chase" | "investigate" | "alert" | "search" | "siege";
   anchor?: Position;
@@ -324,6 +334,8 @@ export class GameScene extends Phaser.Scene {
     Zombie,
     { windup: number; rush: number; recovery: number; target: Position }
   >();
+  private specialAttacks = new WeakMap<Zombie,EliteAttack>();
+  private enemyAttackPose = new WeakMap<Zombie,number>();
   private shotTrail: { from: Position; to: Position } | null = null;
   private running = false;
   private get panelOpen() {
@@ -463,6 +475,8 @@ export class GameScene extends Phaser.Scene {
     this.running = !this.state.gameOver;
     this.keysReset();
     this.intents.clear();
+    this.specialAttacks = new WeakMap();
+    this.enemyAttackPose = new WeakMap();
     this.lastChapter = -1;
     this.torch = true;
     this.heading = Math.PI / 4;
@@ -575,6 +589,13 @@ export class GameScene extends Phaser.Scene {
     if(threatStatus){threatStatus.textContent="RUIDO · "+noiseLabel(this.noise);threatStatus.dataset.noise=noiseLabel(this.noise);}
     const p = s.player;
     const position = s.inside ?? p;
+    const eliteStatus=document.querySelector<HTMLElement>("#eliteStatus");
+    if(eliteStatus){
+      const elite=this.enemies().filter(z=>z.alive&&eliteProfile(z.role)&&distance(z,position)<6&&hasLineOfSight(z,position,this.obstacles())).sort((a,b)=>distance(a,position)-distance(b,position))[0];
+      eliteStatus.hidden=!elite;
+      if(elite){const phase=elitePhase(this.specialAttacks.get(elite),s.time);eliteStatus.dataset.phase=phase;eliteStatus.textContent=eliteProfile(elite.role)!.name.toUpperCase()+" · "+elite.hp+"/"+eliteProfile(elite.role)!.hp+" · "+(phase==="windup"?"PREPARA ATAQUE":phase==="recovery"?"VULNERABLE":phase==="strike"?"ATAQUE":"ALERTA");}
+      else eliteStatus.textContent="";
+    }
     let nearest = 8;
     for (const enemy of this.enemies()) {
       if (enemy.alive) nearest = Math.min(nearest, distance(position, enemy));
@@ -699,7 +720,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private damageEnemy(target: Zombie, damage: number, stun: number) {
-    target.hp = Math.max(0, target.hp - damage);
+    if(!target.alive)return false;
+    const special=this.specialAttacks.get(target);
+    const now=this.state.time;
+    target.hp=Math.max(0,target.hp-eliteDamage(target.role,damage,special,now));
+    if(special){
+      const changed=interruptElite(special,now,stun);
+      if(changed!==special)this.specialAttacks.set(target,changed);
+    }
     if(target.role==="sleeper")target.awake=true;
     this.impact(target, "blood");
     if (target.hp > 0) {
@@ -720,6 +748,15 @@ export class GameScene extends Phaser.Scene {
     const supply = combatSupplyReward(this.state.kills);
     if (supply.ammo) pickupEquipment(this.state, "ammo", supply.ammo);
     if (supply.bandage) pickupEquipment(this.state, "medicine", supply.bandage);
+    const elite=claimEliteReward(target);
+    if(elite){
+      const active=activeSurvivor(this.state);
+      active.xp=Math.min(9999,active.xp+elite.xp);
+      const ammo=pickupEquipment(this.state,"ammo",elite.ammo);
+      const med=elite.bandage?pickupEquipment(this.state,"medicine",elite.bandage):0;
+      this.state.community.logs.push(`${eliteProfile(target.role)?.name} neutralizado · +${elite.xp} XP, ${ammo} cartuchos, ${med} vendas.`);
+      this.persist(false);
+    }
     if (
       target.siegeDay !== undefined &&
       resolveSiege(this.state, target.siegeDay)
@@ -918,6 +955,8 @@ export class GameScene extends Phaser.Scene {
       if (canExitInterior(s)) {
         exitInterior(s);
         this.intents.clear();
+    this.specialAttacks = new WeakMap();
+    this.enemyAttackPose = new WeakMap();
         this.noise = 0;
         this.heardAt = null;
         this.game.events.emit("sound", "door");
@@ -1083,6 +1122,8 @@ export class GameScene extends Phaser.Scene {
       ) {
         enterInterior(s, site.id);
         this.intents.clear();
+    this.specialAttacks = new WeakMap();
+    this.enemyAttackPose = new WeakMap();
         this.noise = 0;
         this.heardAt = null;
         this.game.events.emit("sound", "door");
@@ -1301,15 +1342,35 @@ export class GameScene extends Phaser.Scene {
       return {
         summary: `Moral ${c.morale}/100 · Día ${c.day} · Asedios sufridos ${c.siege}`,
         rows: [
-          ...c.survivors.map((person) => ({
+          ...c.survivors.flatMap((person) => [{
+            category:person.name+" · "+personProfile(person).trait,
             title: person.name,
             detail: person.alive
-              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · XP ${person.xp}`
+              ? `${person.skill} · Salud ${Math.ceil(person.hp)}% · Fatiga ${Math.ceil(person.fatigue)}% · ${skillRank(person)} · XP ${person.xp} · Estrés ${person.stress??20}/100 · Confianza ${person.trust??60}/100`
               : "Falleció durante la expedición",
             action: "switch:" + person.id,
             button: person === current ? "En activo" : "Seleccionar",
             disabled: !atBase || !person.alive || person === current,
-          })),
+          },{
+            title: "Tarea · "+assignmentText(c,person),
+            detail:personProfile(person).description+(person!==current&&person.alive?" · Vínculo con "+current.name+": "+bond(c,person,current)+"/100":""),
+            action:"job:"+person.id,
+            button:"Cambiar tarea",
+            disabled:!atBase||!person.alive||person===current
+          }]),
+          ...c.survivors.filter(p=>p.alive&&p!==current).flatMap(p=>{
+            const status=socialStatus(c,p);
+            const category="Conversaciones · "+p.name;
+            return status.conflict?[
+              {category,title:"Conflicto · "+p.name,detail:"La tensión está dañando vuestra convivencia.",action:"mediate:"+p.id,button:"Compartir 1 ración y mediar",disabled:!atBase||!status.available||c.resources.food<1},
+              {category,title:"Disciplina",detail:"Conserva provisiones, pero deteriora la confianza.",action:"discipline:"+p.id,button:"Imponer orden",disabled:!atBase||!status.available}
+            ]:[{category,title:"Hablar con "+p.name,detail:"Escuchar y reforzar el vínculo una vez al día.",action:"listen:"+p.id,button:"Conversar",disabled:!atBase||!status.available}];
+          }),
+          ...c.survivors.flatMap(p=>{
+            const goal=personalGoal(s,p.id);
+            return goal?[{category:"Objetivos personales",title:p.name+" · "+goal.title,detail:goal.detail,action:"goal:"+p.id,button:goal.claimed?"Completado":"Reconocer logro",disabled:!atBase||goal.claimed||!goal.ready}]:[];
+          }),
+          ...recruitOptions(s).map(p=>({category:"Acogida",title:p.name,detail:p.description+" · Disponible desde día 3",action:"contact:"+p.id,button:"Acoger · "+p.food+" comida"+(p.medicine?", "+p.medicine+" medicina":"")+(p.materials?", "+p.materials+" materiales":""),disabled:!atBase||!p.available})),
           ...((s.finale === "signal" || c.day >= 3) &&
           !c.survivors.some((person) => person.id === "mar")
             ? [
@@ -1473,7 +1534,11 @@ export class GameScene extends Phaser.Scene {
     else if (name === "switch") {
       this.switchActive(id);
       return "Superviviente seleccionado.";
-    } else if (name === "deposit") return this.deposit();
+    } else if (name === "job") message=cycleJob(this.state.community,id).message;
+    else if (["listen","mediate","discipline"].includes(name)) message=socialDecision(this.state,id,name).message;
+    else if (name==="contact") message=recruitContact(this.state,id).message;
+    else if (name==="goal") message=claimPersonalGoal(this.state,id).message;
+    else if (name === "deposit") return this.deposit();
     else if (name === "upgrade") {
       const result = upgrade(this.state.community, id);
       message = result.message;
@@ -1576,6 +1641,32 @@ export class GameScene extends Phaser.Scene {
           intent={phase:"siege",destination:{...BASE},until:s.time+4,recalc:0};
         if(intent)this.intents.set(z,intent);else this.intents.delete(z);
       }
+      const elite=eliteProfile(z.role);
+      if(elite&&!s.vehicle.driving){
+        let special=this.specialAttacks.get(z);
+        let phase=elitePhase(special,s.time);
+        if(phase==="ready"&&sight&&d<=elite.range&&z.attackCooldown===0){
+          special=startEliteAttack(z.role,s.time,pos)!;
+          this.specialAttacks.set(z,special);
+          phase="windup";
+          this.game.events.emit("sound","danger");
+          this.flash(elite.name+" · ¡aléjate del golpe!",1500);
+        }
+        if(special&&phase==="strike"){
+          const hit=this.biteCd===0&&eliteCanHit(z.role,special,z,pos,blocked);
+          special.struck=true;
+          this.enemyAttackPose.set(z,s.time+.24);
+          if(hit){
+            const result=applyInjury(s,Math.max(1,diff.damage+profile.damage));
+            this.biteCd=.75;this.hurtPulse=.4;
+            this.game.events.emit("sound","bite");
+            this.flash(result.lost?result.lost+" ha muerto.":result.incapacitated?"Has logrado volver a Can Lluc.":"Golpe del "+elite.name,1800);
+            if(result.lost||result.incapacitated){s.vehicle.driving=false;this.intents.clear();this.specialAttacks=new WeakMap();this.enemyAttackPose=new WeakMap();this.persist(false);return;}
+          }else this.game.events.emit("sound","melee");
+          continue;
+        }
+        if(phase==="windup"||phase==="recovery")continue;
+      }
       if (!s.vehicle.driving && z.role === "brute") {
         let charge = this.chargeAttack.get(z);
         if (
@@ -1610,6 +1701,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (
+        (!elite||s.vehicle.driving) &&
         this.biteCd === 0 &&
         z.attackCooldown === 0 &&
         canBite(z, pos, blocked)
@@ -1626,6 +1718,7 @@ export class GameScene extends Phaser.Scene {
           Math.max(1,diff.damage + profile.damage),
         );
         z.attackCooldown = profile.cooldown;
+        this.enemyAttackPose.set(z,s.time+.24);
         this.biteCd = 0.75;
         this.hurtPulse = 0.4;
         this.game.events.emit("sound", "bite");
@@ -1639,6 +1732,8 @@ export class GameScene extends Phaser.Scene {
         if (result.lost || result.incapacitated) {
           s.vehicle.driving = false;
           this.intents.clear();
+    this.specialAttacks = new WeakMap();
+    this.enemyAttackPose = new WeakMap();
           this.persist(false);
           return;
         }
@@ -1823,7 +1918,7 @@ export class GameScene extends Phaser.Scene {
       const pos = s.inside ?? p;
       const previous = { ...pos };
       const speed =
-        PLAYER_SPEED *
+        PLAYER_SPEED * expeditionMultiplier(survivor) *
         (sprint ? 1.5 : 1) *
         (1 - survivor.fatigue * 0.002 - survivor.infection * 0.001);
       this.move(
@@ -2584,7 +2679,7 @@ export class GameScene extends Phaser.Scene {
       {
         key: "survivor",
         position: player,
-        palette: ["aina", "pau", "laia", "mar", "nuria"].includes(active.id)
+        palette: ["aina", "pau", "laia", "mar", "nuria", "elisenda", "miquel"].includes(active.id)
           ? active.id
           : "aina",
         intent: undefined,
@@ -2598,7 +2693,14 @@ export class GameScene extends Phaser.Scene {
       const charge = isPlayer
         ? undefined
         : this.chargeAttack.get(actor.position as Zombie);
-      if (charge && charge.windup > this.state.time) {
+      const special=isPlayer?undefined:this.specialAttacks.get(actor.position as Zombie);
+      const telegraph=elitePhase(special,this.state.time)==="windup";
+      if(telegraph&&special){
+        const target=iso(special.target.x,special.target.y);
+        this.effects.lineStyle(2,0xd4a15c,0.8);
+        this.effects.strokeEllipse(target.x,target.y+offset,56,28);
+      }
+      if (telegraph||(charge && charge.windup > this.state.time)) {
         this.effects.fillStyle(0x58241e);
         this.effects.fillRect(Math.round(at.x) - 7, Math.round(y) - 66, 14, 9);
         this.effects.fillStyle(0xffc081);
@@ -2606,9 +2708,10 @@ export class GameScene extends Phaser.Scene {
         this.effects.fillRect(Math.round(at.x) - 1, Math.round(y) - 59, 3, 2);
       }
       const dormant=!isPlayer&&sleeping(actor.position as Zombie);
+      const specialPhase=elitePhase(special,this.state.time);
       const moving = isPlayer
         ? this.moving
-        : !!actor.intent && actor.intent.until > this.state.time;
+        : specialPhase==="ready" && !!actor.intent && actor.intent.until > this.state.time;
       const phase = this.reducedMotion?0:Math.floor(this.visualClock * (actor.intent?.phase==="search"?5:9) + (isPlayer ? 0 : actor.position.x));
       const destination = actor.intent?.destination;
       const back = isPlayer
@@ -2627,7 +2730,7 @@ export class GameScene extends Phaser.Scene {
         this.sprites.set(actor.key, sprite);
       }
       const shadow=shadowProfile(this.state.time,!!this.state.inside);
-      const bulk=actor.palette==="brute"?1.35:actor.palette==="lurker"||actor.palette==="crawler"?0.90:1;
+      const bulk=["brute","armored","patient_zero"].includes(actor.palette)?1.35:actor.palette==="lurker"||actor.palette==="crawler"?0.90:1;
       if(this.registry.get("lighting")!=="off"){
         g.fillStyle(0x08100e,shadow.alpha);
         g.fillEllipse(Math.round(at.x+shadow.dx),Math.round(y+shadow.dy),31*bulk,10*bulk);
@@ -2641,7 +2744,7 @@ export class GameScene extends Phaser.Scene {
         .setFrame(
           actor.palette +
             ":" +
-            (dormant?12:actorAnimationFrame(back, moving, isPlayer && this.attackPulse > 0, phase)),
+            (dormant?12:actorAnimationFrame(back, moving, isPlayer?this.attackPulse>0:(this.enemyAttackPose.get(actor.position as Zombie)??0)>this.state.time, phase)),
         )
         .setPosition(Math.round(at.x), Math.round(y))
         .setDepth(this.artDepth(y))
