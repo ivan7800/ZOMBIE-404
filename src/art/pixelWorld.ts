@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
+import { paintInteriorFixture } from "./interiorArt.mjs";
 import { paintVehicle, paintFieldVehicle, paintSupply, FIELD_VEHICLES } from "./roadsideArt.mjs";
 import { paintEnvironment, paintCampDetails } from "./environmentArt.mjs";
 import { facadeDetails, roofDetails, paintSurfaceDetails } from "./architectureArt.mjs";
@@ -532,118 +533,7 @@ function roomDetail(p: Pixels, kind: string) {
   }
 }
 function fixture(p: Pixels, kind: string, variant: number) {
-  if(kind==="fabrica"){
-    p.slab(32,49,12,5,11,tin);p.line("#b4a16e",22,35,32,40,2);p.box("#353c38",35,36,5,6);p.box(red,36,37,2,2);return;
-  }
-  if(kind==="refugio_oculto"){
-    p.slab(32,49,10,5,5,cedar);p.slab(32,44,10,5,2,chalk);p.box("#b2a57d",24,36,6,3);return;
-  }
-  if(kind==="casa"||kind==="masoveria"){
-    p.slab(32,49,10,5,8,cedar);p.slab(32,40,11,5,2,kind==="casa"?chalk:cedar);
-    p.box("#b2a17d",25,36,5,3);p.box("#847a59",35,42,3,4);return;
-  }
-  if(kind==="tunel"){
-    p.slab(32,49,10,5,10,tin);p.line("#88a09c",23,35,32,40,3);p.box("#b4a170",35,37,4,4);return;
-  }
-  if(kind==="hospital"){
-    p.slab(32,49,12,5,5,tin);p.slab(32,44,11,5,2,chalk);
-    p.box("#c9d0b6",25,36,9,4);p.line("#718c84",34,41,41,37,2);
-    p.line("#354544",23,39,23,48,2);p.line("#354544",39,45,39,50,2);return;
-  }
-  if(kind==="estacion"){
-    p.slab(32,49,12,5,6,cedar);p.line("#b0a58b",22,39,41,48,3);
-    p.line("#635944",22,35,41,44,2);p.box("#776c51",28,40,4,4);return;
-  }
-  if(kind==="cementerio"){
-    p.slab(32,49,10,5,11,cedar);p.line("#ae9b72",23,36,32,41,2);
-    p.line("#828b7d",26,35,34,44,2);p.box("#71614b",34,39,4,6);return;
-  }
-  if (kind === "taller" && variant === 1) {
-    car(p, 1, true);
-    return;
-  }
-  shadow(p, 10);
-  if (kind === "farmacia" && variant === 1) {
-    p.slab(32,49,11,5,11,chalk);
-    p.slab(32,38,12,6,2,chalk);
-    for(let i=0;i<4;i++) {
-      p.box("#d3c7ac",24+i*3,34+i%2,2,4);
-      p.box(i%2 ? teal : red,24+i*3,35+i%2,2,1);
-    }
-    p.box("#4c6a62",32,44,8,3);
-    return;
-  }
-  if (kind === "laboratorio" && variant === 2) {
-    // Centrifuge and sample cabinet.
-    p.slab(32,49,10,5,8,chalk);
-    p.slab(32,39,5,3,5,tin);
-    p.poly("#718f91",[[27,32],[32,30],[37,33],[32,36]]);
-    p.box("#c6d5bd",31,33,2);
-    p.box("#bc8253",38,39,3,2);
-    return;
-  }
-  if(kind==="mercado" && variant===2){
-    p.slab(32,49,10,5,12,cedar);
-    for(let i=0;i<3;i++){
-      p.line("#382e2a",22,36+i*4,32,41+i*4,2);
-      for(let j=0;j<3;j++)p.box([amber,teal,rust[2]][(i+j)%3],24+j*3,35+i*4+j,2,2);
-    }
-    return;
-  }
-  if(kind==="evacuacion" && variant!==1){
-    p.slab(32,49,12,5,5,tin);
-    p.line("#b6b7a3",22,38,41,47,3);
-    for(let i=0;i<3;i++){p.box("#5c645e",23+i*6,39+i*2,4,5);p.box("#989c82",24+i*6,39+i*2,3,1);}
-    p.box("#a07c4c",36,46,5,4);
-    return;
-  }
-  const ramp =
-    kind === "laboratorio" || kind === "farmacia"
-      ? chalk
-      : kind === "central" || kind === "repetidor"
-        ? ink
-        : kind === "taller"
-          ? tin
-          : cedar;
-  const height = kind === "laboratorio" || kind === "evacuacion" ? 7 : 12;
-  p.slab(32, 49, 10, 5, height, ramp);
-  switch (kind) {
-    case "central":
-    case "repetidor":
-      for (let i = 0; i < 4; i++) {
-        p.line(tin[0], 23, 34 + i * 3, 31, 38 + i * 3);
-        p.box(i % 2 ? teal : red, 26, 36 + i * 3);
-      }
-      if (kind === "repetidor") p.line(amber, 29, 35, 40, 46);
-      break;
-    case "laboratorio":
-      for (let i = 0; i < 3; i++) {
-        p.box(teal, 27 + i * 3, 35 + (i % 2), 2, 4);
-        p.box(chalk[3], 27 + i * 3, 34 + (i % 2), 2);
-      }
-      p.box(black, 35, 37, 5, 3);
-      break;
-    case "evacuacion":
-      p.line(red, 22, 43, 32, 47, 2);
-      p.box(chalk[3], 30, 35, 6, 3);
-      break;
-    case "farmacia":
-    case "mercado":
-      for (let i = 0; i < 5; i++) {
-        p.box(
-          [amber, teal, red][(i + variant) % 3],
-          23 + i * 3,
-          34 + (i % 2),
-          2,
-          4,
-        );
-        p.box(ramp[0], 23 + i * 2, 39 + i, 2);
-      }
-      break;
-    default:
-      p.line(amber, 24, 35, 32, 39);
-      p.box(rust[2], 34, 37, 4, 3);
-  }
+  if (!paintInteriorFixture(p, kind, variant)) car(p, 1, true);
 }
 
 export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
