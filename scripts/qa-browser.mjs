@@ -133,6 +133,30 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#place').textContent.toLowerCase().includes('taller')"),"interior rendered");
   await sleep(350);
   await capture("03-taller");
+  // Exercise visual settings live while the pause menu is open.
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"visual settings pause");
+  await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='off';e.dispatchEvent(new Event('input'));})()");
+  await wait(()=>evaluate("document.querySelector('.scene-lighting').hidden"),"lighting disabled immediately");
+  await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='full';e.dispatchEvent(new Event('input'));const w=document.querySelector('#screen-weather');w.checked=false;w.dispatchEvent(new Event('input'));})()");
+  await wait(()=>evaluate("!document.querySelector('.scene-lighting').hidden"),"lighting restored");
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-display-v1')).weather"),false);
+  await evaluate("(()=>{const w=document.querySelector('#screen-weather');w.checked=true;w.dispatchEvent(new Event('input'));const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.time=180;localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"night storm reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"night storm");
+  await sleep(350);
+  await capture("04-temporal-nocturno");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"fog fixture pause");
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.time=360;localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"fog reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('NIEBLA')"),"fog exterior");
+  await sleep(350);
+  await capture("05-niebla");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

@@ -105,8 +105,8 @@ export class AudioDirector {
     }
   }
 
-  ambience(inside: boolean, night: boolean) {
-    const next = (inside ? "inside" : "outside") + (night ? "-night" : "-day");
+  ambience(inside: boolean, night: boolean, weather = "Lluvia") {
+    const next = (inside ? "inside" : "outside") + (night ? "-night" : "-day") + "-" + weather;
     if (
       next === this.location ||
       !this.context ||
@@ -116,12 +116,12 @@ export class AudioDirector {
       return;
     this.location = next;
     this.wind.frequency.setTargetAtTime(
-      inside ? 210 : night ? 460 : 900,
+      inside ? (weather==="Temporal"?300:210) : weather==="Temporal"?1250:weather==="Niebla"?260:weather==="Claro"?520:night?460:900,
       this.context.currentTime,
       0.3,
     );
     this.windLevel.gain.setTargetAtTime(
-      inside ? 0.024 : night ? 0.12 : 0.075,
+      inside ? (weather==="Temporal"?0.045:0.024) : weather==="Temporal"?0.16:weather==="Niebla"?0.045:weather==="Claro"?0.035:night?0.12:0.075,
       this.context.currentTime,
       0.3,
     );

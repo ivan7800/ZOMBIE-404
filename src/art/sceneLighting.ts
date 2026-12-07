@@ -9,12 +9,17 @@ type Frame = {
   haze: number;
   glows: Glow[];
   beam?: Beam;
+  fog?: number;
+  wind?: number;
+  reduced?: boolean;
 };
 
 export class SceneLighting {
   private canvas = document.createElement("canvas");
   private ctx = this.canvas.getContext("2d");
   private lastFrame = -Infinity;
+  private lastLevel = "";
+  invalidate() { this.lastFrame = -Infinity; }
 
   constructor(parent: HTMLElement) {
     this.canvas.className = "scene-lighting";
@@ -43,8 +48,9 @@ export class SceneLighting {
     const height = Math.ceil(camera.height * scale);
     const resized =
       width !== this.canvas.width || height !== this.canvas.height;
-    if (!resized && now >= this.lastFrame && now - this.lastFrame < 25) return;
+    if (!resized && level === this.lastLevel && now >= this.lastFrame && now - this.lastFrame < 25) return;
     this.lastFrame = now;
+    this.lastLevel = level;
     if (resized) {
       this.canvas.width = width;
       this.canvas.height = height;
@@ -89,19 +95,58 @@ export class SceneLighting {
       ctx.globalAlpha = light.power;
       const cut = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
       cut.addColorStop(0, "#fff");
-      cut.addColorStop(0.4, "#fff");
+      cut.addColorStop(0.23, "#fff");
+      cut.addColorStop(0.65, "#ffffff66");
       cut.addColorStop(1, "#fff0");
       ctx.fillStyle = cut;
       ctx.fillRect(p.x - radius, p.y - radius, radius * 2, radius * 2);
 
       ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 0.22 * light.power * soft;
+      ctx.globalAlpha = 0.16 * light.power * soft;
       const tint = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
       tint.addColorStop(0, light.color);
       tint.addColorStop(1, light.color + "00");
       ctx.fillStyle = tint;
       ctx.fillRect(p.x - radius, p.y - radius, radius * 2, radius * 2);
+      if (light === frame.beam && level === "full") {
+        // The beam stays clipped to its obstacle-limited polygon.
+        ctx.globalAlpha = 0.10 * light.power;
+        const dust = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+        dust.addColorStop(0,"#fff2ca00");
+        dust.addColorStop(0.28,"#fff2ca88");
+        dust.addColorStop(1,"#fff2ca00");
+        ctx.fillStyle=dust;
+        ctx.fillRect(p.x-radius,p.y-radius,radius*2,radius*2);
+      }
       ctx.restore();
+    }
+
+    // Low-frequency ground fog, not a full-screen opaque wash. A fixed
+    // phase is used for reduced motion; no lightning or rapid flashes.
+    const fog = Math.max(0,Math.min(1,frame.fog ?? 0));
+    if(fog>0.02) {
+      const t=frame.reduced?0:now/1000;
+      const count=level==="soft"?2:5;
+      for(let i=0;i<count;i++){
+        const span=width*1.35;
+        const speed=4+(frame.wind??0)*9;
+        const x=((i*width/count+t*speed)%span+span)%span-width*0.175;
+        const y=height*(0.39+(i%3)*0.20);
+        const rx=width*(0.28+(i%2)*0.13);
+        const ry=height*(0.12+(i%2)*0.07);
+        if(rx<=0||ry<=0)continue;
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.scale(1,ry/rx);
+        const mist=ctx.createRadialGradient(0,0,0,0,0,rx);
+        mist.addColorStop(0,"#b8cbcb99");
+        mist.addColorStop(0.48,"#a4bbbc55");
+        mist.addColorStop(1,"#a4bbbc00");
+        ctx.globalAlpha=fog*soft*0.18;
+        ctx.fillStyle=mist;
+        ctx.fillRect(-rx,-rx,rx*2,rx*2);
+        ctx.restore();
+      }
     }
 
     ctx.globalAlpha = frame.haze * soft;

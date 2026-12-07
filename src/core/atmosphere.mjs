@@ -56,3 +56,48 @@ export function beamEdge(origin, heading, reach, spread, blocked) {
   }
   return edge;
 }
+
+
+// Weather is a deterministic visual/audio layer. No saved schema or AI changes.
+// Smooth transitions between four autumn fronts over twelve simulation minutes.
+const FRONTS = [
+  {name:"Lluvia", rain:0.62, fog:0.16, wind:0.44, cloud:0.55},
+  {name:"Temporal", rain:1, fog:0.27, wind:0.9, cloud:0.82},
+  {name:"Niebla", rain:0.05, fog:0.83, wind:0.12, cloud:0.47},
+  {name:"Claro", rain:0, fog:0.06, wind:0.2, cloud:0.08},
+];
+export function weatherAt(seconds) {
+  const t=Number.isFinite(seconds)?seconds:0;
+  const phase=((t%720)+720)%720/180;
+  const i=Math.floor(phase), a=FRONTS[i], b=FRONTS[(i+1)%FRONTS.length];
+  const x=phase-i, m=x*x*(3-2*x);
+  const mix=k=>a[k]+(b[k]-a[k])*m;
+  return {name:x<0.5?a.name:b.name,rain:mix("rain"),fog:mix("fog"),wind:mix("wind"),cloud:mix("cloud")};
+}
+export function cinematicLight(seconds, enabled=true) {
+  const base=outdoorLight(Number.isFinite(seconds)?seconds:0);
+  const w=enabled?weatherAt(seconds):{fog:0,cloud:0};
+  return {...base,shade:Math.min(0.7,base.shade+w.cloud*0.09),haze:Math.min(0.26,base.haze+w.fog*0.11)};
+}
+const ROOM_LIGHTS=Object.freeze({
+  farmacia:{tint:"#142820",shade:0.37,haze:0.035,color:"#b9e8c9",accent:"#e7d0a1",power:0.69},
+  mercado:{tint:"#29221b",shade:0.46,haze:0.045,color:"#e5b772",accent:"#a9bf98",power:0.60},
+  taller:{tint:"#1b2730",shade:0.48,haze:0.055,color:"#e4b47b",accent:"#82b4c6",power:0.59},
+  central:{tint:"#20202a",shade:0.51,haze:0.045,color:"#d28b68",accent:"#8fd3c4",power:0.56},
+  laboratorio:{tint:"#152b32",shade:0.44,haze:0.055,color:"#92dcd7",accent:"#c6e4bb",power:0.72},
+  repetidor:{tint:"#25202a",shade:0.53,haze:0.065,color:"#db996a",accent:"#98bfd3",power:0.55},
+  evacuacion:{tint:"#282124",shade:0.49,haze:0.04,color:"#e5a078",accent:"#b0c6d2",power:0.63},
+});
+export function interiorLight(id){return {...(Object.hasOwn(ROOM_LIGHTS,id)?ROOM_LIGHTS[id]:ROOM_LIGHTS.taller)};}
+export function shadowProfile(seconds, inside=false) {
+  if(inside)return {dx:4,dy:3,alpha:0.26};
+  const t=Number.isFinite(seconds)?seconds:0;
+  const phase=((t%360)+360)%360/360;
+  const sun=Math.max(0,Math.cos(phase*Math.PI*2));
+  return {dx:Math.sin(phase*Math.PI*2)*(8+sun*11),dy:3+sun*5,alpha:0.17+sun*0.13};
+}
+export function weatherBudget(level, reduced, width, height, rain) {
+  if(level==="off"||reduced||!Number.isFinite(rain)||rain<=0.04)return 0;
+  const area=Math.max(0,Number.isFinite(width*height)?width*height:0);
+  return Math.round(Math.min(level==="soft"?42:110, Math.max(12,area/12000))*Math.min(1,rain));
+}

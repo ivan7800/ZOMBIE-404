@@ -129,8 +129,8 @@ game.events.on("chapter", (title: string, line: string) => {
     card.hidden = true;
   }, 4200);
 });
-game.events.on("ambience", (inside: boolean, night: boolean) =>
-  audio.ambience(inside, night),
+game.events.on("ambience", (inside: boolean, night: boolean, weather: string) =>
+  audio.ambience(inside, night, weather),
 );
 
 newGame.addEventListener("click", () => {

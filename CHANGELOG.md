@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## VISUAL OVERHAUL II · Cinematic Darkness (en desarrollo)
+
+- Ciclo de cuatro frentes meteorológicos, niebla en capas y ambiente sonoro adaptativo.
+- Siete perfiles lumínicos interiores, sombras estilizadas, dispersión de linterna y siluetas de infectados.
+- Clima visual configurable, efectos actualizados también en pausa, presupuesto de partículas y seis regresiones.
+
 ## VISUAL OVERHAUL I · Tierra Muerta Reborn (en desarrollo)
 
 - Arte original de suelo, vegetación, fachadas, vehículos y mobiliario; hallazgos con siluetas y estados propios.

@@ -20,7 +20,7 @@ import {
   pickupEquipment,
 } from "../core/equipment.mjs";
 import { packResource, depositBackpack } from "../core/logistics.mjs";
-import { beamEdge, lightStrength, outdoorLight } from "../core/atmosphere.mjs";
+import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
 import { fieldEvents, resolveFieldEvent } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
 import {
@@ -391,6 +391,11 @@ export class GameScene extends Phaser.Scene {
       this.draw();
     };
     this.scale.on("resize", onResize);
+    const refreshEffects = () => { this.lighting.invalidate(); this.draw(); };
+    for (const key of ["lighting","weatherEffects","reducedMotion"]) this.registry.events.on("changedata-"+key, refreshEffects);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const key of ["lighting","weatherEffects","reducedMotion"]) this.registry.events.off("changedata-"+key, refreshEffects);
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.scale.off("resize", onResize),
     );
@@ -544,7 +549,10 @@ export class GameScene extends Phaser.Scene {
         "--darkness",
         String((1 - lightStrength(s.time)) * 0.36),
       );
-    this.game.events.emit("ambience", !!s.inside, lightStrength(s.time) < 0.34);
+    const weather=weatherAt(s.time);
+    this.game.events.emit("ambience", !!s.inside, lightStrength(s.time) < 0.34, weather.name);
+    const climate = document.querySelector("#climate");
+    if(climate) climate.textContent = s.inside ? "INTERIOR · REFUGIO DE LA INTEMPERIE" : weather.name.toUpperCase()+" · "+(lightStrength(s.time)<0.34?"NOCHE":"EXTERIOR");
     const p = s.player;
     const position = s.inside ?? p;
     let nearest = 8;
@@ -2249,7 +2257,9 @@ export class GameScene extends Phaser.Scene {
       const at = iso(x, y);
       return { x: at.x, y: at.y + offset };
     };
-    const ambient = outdoorLight(s?.time ?? 102);
+    const weatherEnabled=this.registry.get("weatherEffects") !== false;
+    const climate=weatherAt(s?.time ?? 102);
+    const ambient=cinematicLight(s?.time ?? 102,weatherEnabled);
     const level = this.registry.get("lighting") ?? "full";
     if (level === "off") {
       this.lighting.draw(
@@ -2278,15 +2288,12 @@ export class GameScene extends Phaser.Scene {
       glows.push({ ...p, y: p.y - height, radius, color, power });
     };
     if (room) {
-      const emergency = ["central", "repetidor", "evacuacion"].includes(room);
-      const color = emergency
-        ? "#ea6044"
-        : room === "laboratorio"
-          ? "#81d8d0"
-          : "#ffd496";
-      glow({ x: 3.7, y: 2.4 }, 122, color, 0.68);
-      glow({ x: 6.6, y: 4.4 }, 76, color, 0.5);
-      glow({ x: 4.5, y: 5.7 }, 68, "#92c7d8", 0.64);
+      const profile=interiorLight(room);
+      glow({x:3.7,y:2.4},132,profile.color,profile.power,12);
+      glow({x:6.6,y:4.4},85,profile.accent,0.50,9);
+      glow({x:4.5,y:5.7},72,"#92c7d8",0.57);
+      if(room==="laboratorio")glow({x:2.5,y:2.5},64,"#b8e3d2",0.47,12);
+      if(room==="central"||room==="repetidor")glow({x:6.5,y:2.5},53,"#e7a26e",0.37,8);
     } else {
       for (const landmark of landmarks as (Position & { kind: string })[]) {
         const color =
@@ -2366,30 +2373,36 @@ export class GameScene extends Phaser.Scene {
         );
       }
     }
-    const frame = room
-      ? { tint: "#111b26", shade: 0.47, haze: 0.045 }
-      : ambient;
+    const frame = room ? interiorLight(room) : ambient;
     this.lighting.draw(
       this.cameras.main,
-      { ...frame, glows, beam },
+      { ...frame, glows, beam, fog:room||!weatherEnabled?0:climate.fog, wind:climate.wind, reduced:this.reducedMotion },
       level,
       this.visualClock * 1000,
     );
   }
 
   private weather(x: number, y: number) {
-    if (this.reducedMotion) return;
-    const camera = this.cameras.main;
-    const w = Math.ceil(camera.width / camera.zoom) + 24;
-    const h = Math.ceil(camera.height / camera.zoom) + 24;
-    const count = Math.min(96, Math.max(35, Math.round((w * h) / 13000)));
-    const t = this.visualClock;
-    this.effects.fillStyle(0xa5c0b6, 0.24);
-    for (let i = 0; i < count; i++) {
-      const a = Math.round(((i * 227 + t * 49) % w) - w / 2 + x);
-      const b = Math.round(((i * 131 + t * 189) % h) - h / 2 + y - 80);
-      this.effects.fillRect(a, b, 2, 5);
-      this.effects.fillRect(a - 2, b + 5, 2, 4);
+    if(this.registry.get("weatherEffects")===false || this.reducedMotion)return;
+    const camera=this.cameras.main;
+    const w=Math.ceil(camera.width/camera.zoom)+24;
+    const h=Math.ceil(camera.height/camera.zoom)+24;
+    const climate=weatherAt(this.state?.time??0);
+    const count=weatherBudget(this.registry.get("lighting")??"full",this.reducedMotion,w,h,climate.rain);
+    const t=this.visualClock;
+    const drift=16+climate.wind*95, fall=150+climate.rain*120;
+    this.effects.fillStyle(0xa5c0b6,0.10+climate.rain*0.19);
+    for(let i=0;i<count;i++){
+      const a=Math.round(((i*227+t*drift)%w)-w/2+x);
+      const b=Math.round(((i*131+t*fall)%h)-h/2+y-80);
+      const length=4+Math.round(climate.rain*5);
+      this.effects.fillRect(a,b,1,length);
+      this.effects.fillRect(a+2,b+length,1,3);
+      if(i%11===0&&climate.rain>0.35){
+        this.effects.fillStyle(0x9abdb9,0.20);
+        this.effects.fillRect(a-3,b+length+4,7,1);
+        this.effects.fillStyle(0xa5c0b6,0.10+climate.rain*0.19);
+      }
     }
   }
 
@@ -2543,8 +2556,14 @@ export class GameScene extends Phaser.Scene {
           .setScale(2);
         this.sprites.set(actor.key, sprite);
       }
-      g.fillStyle(0x040806, 0.6);
-      g.fillRect(Math.round(at.x) - 10, Math.round(y), 20, 5);
+      const shadow=shadowProfile(this.state.time,!!this.state.inside);
+      const bulk=actor.palette==="brute"?1.35:actor.palette==="lurker"?0.90:1;
+      if(this.registry.get("lighting")!=="off"){
+        g.fillStyle(0x08100e,shadow.alpha);
+        g.fillEllipse(Math.round(at.x+shadow.dx),Math.round(y+shadow.dy),31*bulk,10*bulk);
+      }
+      g.fillStyle(0x040806,0.42);
+      g.fillEllipse(Math.round(at.x),Math.round(y+2),23*bulk,7*bulk);
       if (isPlayer) {
         this.marker(at.x, y + 4, 0xe8c98e);
       }
