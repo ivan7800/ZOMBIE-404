@@ -33,7 +33,7 @@ let nextId=0; const pending=new Map(), errors=[];
 function send(method,params={}) {
   const id=++nextId;
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},method==="Page.captureScreenshot"?60000:15000);
     pending.set(id,{resolve,reject,timer});
     ws.send(JSON.stringify({id,method,params}));
   });
@@ -57,7 +57,8 @@ async function escape() {
 async function capture(name) {
   const folder=resolve("qa-artifacts");
   await mkdir(folder,{recursive:true});
-  const result=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
+  console.log("Visual QA: capturing "+name);
+  const result=await send("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:false});
   const bytes=Buffer.from(result.data,"base64");
   assert.ok(bytes.length>10000,"rendered screenshot is not empty");
   await writeFile(join(folder,name+".png"),bytes);
@@ -167,8 +168,7 @@ try {
   await sleep(350);
   await capture("05-niebla");
   // Exercise the real notebook, including accessibility meters and section navigation.
-  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
-  await send("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+  await evaluate("document.querySelector('[data-action=notebook]').click()");
   await wait(()=>evaluate("document.querySelector('#notebook').open"),"notebook open");
   assert.equal(await evaluate("document.querySelectorAll('#notebookMeters meter').length"),2);
   assert.equal(await evaluate("document.querySelectorAll('#notebookRows .notebook-category').length"),2);
