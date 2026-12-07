@@ -48,7 +48,7 @@ import {
   switchSurvivor,
   upgrade,
 } from "../core/community.mjs";
-import { visualProps, actorAnimationFrame, sceneryAccent } from "../core/visuals.mjs";
+import { visualProps, actorAnimationFrame, sceneryAccent, roomDetails, roomDecorations, impactProfile } from "../core/visuals.mjs";
 import {
   MAP_SIZE,
   TILE_H,
@@ -598,6 +598,8 @@ export class GameScene extends Phaser.Scene {
     document.querySelector("#objective")!.textContent = s.inside
       ? "E para saquear. Regresa a la puerta para salir."
       : currentObjective(s);
+    const roomSign=document.querySelector<HTMLElement>("#roomSign");
+    if(roomSign){const detail=s.inside?roomDetails(s.inside.siteId):null;roomSign.hidden=!detail;roomSign.textContent=detail?.sign??"";roomSign.title=detail?.note??"";}
     const event = this.nearFieldEvent();
     if (event)
       document
@@ -1340,15 +1342,18 @@ export class GameScene extends Phaser.Scene {
     if (tab === "inventory")
       return {
         summary: `${current.name} · Mochila ${inventoryWeight(current.inventory)}/${current.inventory.capacity} · Cargador ${current.loaded}/${CHAMBER}`,
+        meters:[{label:"Capacidad de mochila",value:inventoryWeight(current.inventory),max:current.inventory.capacity},{label:"Cargador",value:current.loaded,max:CHAMBER}],
         rows: [
           ...Object.entries(current.inventory.items)
             .filter(([, qty]) => qty > 0)
             .map(([id, qty]) => ({
               title: ITEMS[id as keyof typeof ITEMS].name,
               detail: `×${qty}`,
+              category:"Mochila",
               ...(id === "ration" ? { action: "eat", button: "Comer" } : {}),
             })),
           ...Object.entries(c.resources).map(([id, qty]) => ({
+            category:"Almacén de Can Lluc",
             title: resources[id] + " en la masía",
             detail: `×${qty}`,
             action: "issue:" + id,
@@ -1356,6 +1361,7 @@ export class GameScene extends Phaser.Scene {
             disabled: !atBase || qty === 0,
           })),
           {
+            category:"Almacén de Can Lluc",
             title: "Provisiones de la expedición",
             action: "deposit",
             button: "Depositar",
@@ -2082,6 +2088,10 @@ export class GameScene extends Phaser.Scene {
         this.newArt(`fixture:${site}:${(x + y) % 3}`, p.x, p.y + offset),
       );
     }
+    for(const detail of roomDecorations(site,room,INTERIOR_W,INTERIOR_H)){
+      const p=iso(detail.x+0.5,detail.y+0.5);
+      items.push(this.newArt(`detail:${detail.frame}`,p.x,p.y+offset).setDepth(0));
+    }
     this.rooms.set(site, items);
     return items;
   }
@@ -2415,12 +2425,16 @@ export class GameScene extends Phaser.Scene {
       const p = iso(impact.at.x, impact.at.y);
       const age = s.time - impact.time;
       const blast = impact.kind === "blast";
-      const count = this.reducedMotion ? 5 : blast ? 24 : 10;
+      const profile=impactProfile(age,blast,this.reducedMotion);
+      const count=profile.count;
+      if(profile.ring){
+        const radius=profile.radius*0.68;
+        this.effects.lineStyle(2,0xd4a16d,profile.alpha*0.38);
+        this.effects.strokeEllipse(p.x,p.y+offset,radius*2,radius*0.75);
+      }
       for (let i = 0; i < count; i++) {
         const angle = i * 2.39996;
-        const radius = this.reducedMotion
-          ? 12
-          : (blast ? 21 : 12) + Math.min(age, 0.5) * (blast ? 140 : 30);
+        const radius = profile.radius;
         const x = Math.round(
           p.x + (Math.cos(angle) * radius * ((i % 4) + 1)) / 4,
         );
@@ -2430,7 +2444,7 @@ export class GameScene extends Phaser.Scene {
             Math.sin(angle) * radius * 0.57 -
             (blast ? 5 : Math.max(0, 24 - age * 100)),
         );
-        const alpha = Math.max(0, blast ? 1 - age / 0.65 : 0.8 - age / 3);
+        const alpha=profile.alpha*(blast?1:0.8);
         this.effects.fillStyle(
           blast
             ? [0xffd994, 0xb95638, 0x938477][i % 3]
@@ -2455,7 +2469,7 @@ export class GameScene extends Phaser.Scene {
         to.y + offset - 20,
       );
     }
-    if (this.attackPulse > 0) {
+    if (this.attackPulse > 0 && !this.reducedMotion) {
       this.effects.fillStyle(0xf2c787, Math.min(1, this.attackPulse * 2));
       if (this.shotDirection) {
         const side = this.shotDirection;
@@ -2471,6 +2485,8 @@ export class GameScene extends Phaser.Scene {
           5,
           2,
         );
+        this.effects.fillStyle(0xdac6a0,Math.min(0.35,this.attackPulse*1.6));
+        this.effects.fillCircle(x+29*side,y-29,3+(1-this.attackPulse)*5);
       } else
         for (const [dx, dy] of [
           [-28, -29],

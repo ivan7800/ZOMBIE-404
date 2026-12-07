@@ -217,6 +217,18 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 function renderNotebook(focusAction?: string) {
   const data = scene().notebook(tab);
   element("notebookSummary").textContent = data.summary;
+  notebook.dataset.section=tab;
+  const meters=element("notebookMeters");
+  meters.replaceChildren();
+  const values=("meters" in data ? data.meters : []) ?? [];
+  meters.hidden=!values.length;
+  for(const value of values){
+    const label=document.createElement("label");
+    const meter=document.createElement("meter");
+    meter.min=0;meter.max=Math.max(1,value.max);meter.value=Math.max(0,Math.min(value.max,value.value));
+    label.textContent=`${value.label} · ${value.value}/${value.max}`;
+    meter.setAttribute("aria-label",value.label);label.append(meter);meters.append(label);
+  }
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-tab]",
   )) {
@@ -224,13 +236,19 @@ function renderNotebook(focusAction?: string) {
   }
   const list = element("notebookRows");
   list.replaceChildren();
+  let category="";
   for (const row of data.rows as {
     title: string;
     detail?: string;
     action?: string;
     button?: string;
     disabled?: boolean;
+    category?: string;
   }[]) {
+    if(row.category && row.category!==category){
+      category=row.category;
+      const heading=document.createElement("li");heading.className="notebook-category";heading.textContent=category;list.append(heading);
+    }
     const entry = document.createElement("li");
     const text = document.createElement("span");
     const title = document.createElement("strong");

@@ -157,6 +157,28 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('NIEBLA')"),"fog exterior");
   await sleep(350);
   await capture("05-niebla");
+  // Exercise the real notebook, including accessibility meters and section navigation.
+  await evaluate("document.querySelector('[data-action=notebook]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebook').open"),"notebook open");
+  assert.equal(await evaluate("document.querySelectorAll('#notebookMeters meter').length"),2);
+  assert.equal(await evaluate("document.querySelectorAll('#notebookRows .notebook-category').length"),2);
+  await capture("06-cuaderno");
+  await evaluate("document.querySelector('[data-tab=map]').click()");
+  assert.equal(await evaluate("document.querySelector('#notebookMeters').hidden && !document.querySelector('#fieldMap').hidden"),true);
+  await evaluate("document.querySelector('#notebook [data-close]').click()");
+  await wait(()=>evaluate("!document.querySelector('#notebook').open"),"notebook closed");
+  // Load each interior fixture using the isolated browser profile, not a player save.
+  for(const [id,sign] of [["farmacia","FARMÀCIA"],["mercado","QUEVIURES"],["central","CENTRAL"],["laboratorio","LABORATORI"],["repetidor","REPETIDOR"],["evacuacion","EVACUACIÓ"]]){
+    await escape();
+    await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause "+id);
+    await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:"+JSON.stringify(id)+",x:4.5,y:5.5};localStorage.setItem(k,JSON.stringify(s));})()");
+    await send("Page.reload");
+    await wait(ready,"reload "+id);
+    await click("continueGame");
+    await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#roomSign').textContent.includes("+JSON.stringify(sign)+")"),"render "+id);
+    await sleep(250);
+    await capture("07-"+id);
+  }
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

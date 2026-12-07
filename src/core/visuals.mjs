@@ -27,3 +27,34 @@ export function sceneryAccent(x,y){
  const n=(x*73+y*151+x*y*17)%47;
  return n<7?(x+y*3)%4:null;
 }
+
+// Environmental storytelling: scenery never changes collision, loot or saves.
+const ROOM_DETAILS = {
+ farmacia:{sign:"FARMÀCIA · GUÀRDIA",note:"Una persiana a medio cerrar. El turno de guardia quedó sin terminar.",objects:["paper","glass","medicine","paper"]},
+ mercado:{sign:"QUEVIURES · OBERT",note:"La lista de la compra quedó junto a una caja vacía.",objects:["bottle","paper","basket","bottle"]},
+ taller:{sign:"TALLER · NO PASSEU",note:"Un parte de reparación y herramientas olvidadas junto al coche.",objects:["tools","oil","paper","tools"]},
+ central:{sign:"CENTRAL · AVARIES",note:"Los partes de averías se amontonan junto a las líneas cortadas.",objects:["cable","paper","cable","glass"]},
+ laboratorio:{sign:"LABORATORI · ACCÉS RESTRINGIT",note:"Las etiquetas de las muestras siguen ordenadas. El cristal del pasillo no.",objects:["glass","medicine","paper","glass"]},
+ repetidor:{sign:"REPETIDOR · PERILL",note:"Un esquema de conexiones y fusibles abandonados en el suelo.",objects:["cable","tools","paper","cable"]},
+ evacuacion:{sign:"EVACUACIÓ · SORTIDA",note:"Maletas abiertas y formularios esperan a quienes no llegaron.",objects:["paper","basket","bottle","paper"]}
+};
+export function roomDetails(id){
+ if(!Object.hasOwn(ROOM_DETAILS,id))return null;
+ const r=ROOM_DETAILS[id];
+ return {sign:r.sign,note:r.note,objects:[...r.objects]};
+}
+export function roomDecorations(id, room, width=9, height=7){
+ const r=roomDetails(id);
+ if(!r||!room)return [];
+ const reserved=new Set([...room.obstacles,...room.supplies.map(o=>[o.x,o.y])].map(p=>p.join(",")));
+ // Door corridor, enemy starting cells, supplies and walls stay readable.
+ for(const p of [[4,4],[4,5],[4,6],[3,3],[6,4]])reserved.add(p.join(","));
+ const candidates=[[1,2],[7,2],[1,4],[7,5],[3,1],[5,1],[2,4],[5,3]];
+ return candidates.filter(([x,y])=>x>0&&y>0&&x<width-1&&y<height-1&&!reserved.has([x,y].join(",")))
+ .slice(0,4).map(([x,y],i)=>({x,y,frame:r.objects[i%r.objects.length]}));
+}
+export function impactProfile(age,blast,reduced){
+ const t=Math.max(0,Number.isFinite(age)?age:0);
+ const lifetime=blast?0.65:3;
+ return {alpha:Math.max(0,Math.min(1,1-t/lifetime)),radius:reduced?12:(blast?21:12)+Math.min(t,0.5)*(blast?140:30),count:reduced?5:blast?24:10,ring:blast&&!reduced&&t<0.35};
+}

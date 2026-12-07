@@ -720,3 +720,21 @@ dialog {
 
 #climate { color:#b9c9b9; font-size:.62rem; letter-spacing:.075em; margin-top:.3rem; line-height:1.35; }
 @media (max-width:600px) { #climate { font-size:.55rem; letter-spacing:.025em; } }
+
+/* Forgotten Places: archival notebook, local signage, readable inventory. */
+#roomSign { margin-top:.4rem;padding:.25rem .4rem;background:#343c2e;color:#ead6aa;border-left:2px solid #c1a477;font-size:.62rem;line-height:1.35;letter-spacing:.045em; }
+#notebook { width:min(780px,94vw);background:linear-gradient(145deg,#27332a,#131e19 70%);border:1px solid #8e8767;border-top:4px solid #b49762;box-shadow:0 12px 55px #080c09dd,inset 0 0 0 3px #344237; }
+.dossier-kicker { color:#bdb18a;letter-spacing:.14em;font-size:.65rem;margin-bottom:.3rem; }
+#notebook nav { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px; }
+#notebook nav button { min-height:44px;padding:.45rem .25rem;overflow-wrap:anywhere; }
+#notebook nav button[aria-pressed="true"] { background:#394b37;border-bottom:3px solid #d5b97c;color:#ffe0a6; }
+#notebookSummary { padding:.65rem .8rem;background:#101b15;border-left:3px solid #a48f60; }
+#notebookMeters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.75rem 0; }
+#notebookMeters label { display:grid;gap:.35rem;color:#ddd5bb;font-size:.76rem; }
+#notebookMeters meter { width:100%;height:13px;accent-color:#b9a66c; }
+#notebookMeters meter::-webkit-meter-optimum-value { background:#b9a66c; }
+#notebookRows li { margin:.3rem 0;padding:.65rem .7rem;border:1px solid #3c4d40;background:#18251d; }
+#notebookRows li.notebook-category { padding:.45rem .2rem;margin-top:.7rem;border:0;border-bottom:1px solid #a39067;color:#d9bd84;letter-spacing:.1em;text-transform:uppercase;background:transparent;font-size:.7rem; }
+#notebookRows button { min-height:40px;white-space:normal;max-width:48%; }
+#notebook[data-section="journal"] #notebookRows li { border-left:3px solid #8b7854;line-height:1.55; }
+@media(max-width:600px){#notebook nav{grid-template-columns:repeat(3,minmax(0,1fr));}#notebookMeters{grid-template-columns:1fr;}#notebookRows li{padding:.5rem;}#roomSign{font-size:.55rem;}}

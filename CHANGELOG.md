@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## VISUAL OVERHAUL III · Forgotten Places (en desarrollo)
+
+- Decoración ambiental y señalización catalana de los siete interiores.
+- Cuaderno e inventario con medidores, agrupación y diseño de expediente de 1998.
+- Refinamiento de efectos de combate y cuatro regresiones.
+
 ## VISUAL OVERHAUL II · Cinematic Darkness (en desarrollo)
 
 - Ciclo de cuatro frentes meteorológicos, niebla en capas y ambiente sonoro adaptativo.

@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## Forgotten Places
+
+Cuatro nuevas regresiones sobre decoración, rótulos y efectos. Chrome comprueba cuaderno, medidores, mapa y renderizado de los siete interiores mediante guardados de prueba aislados. Capturas archivadas en CI; no sustituyen una revisión artística manual.
+
 ## Cinematic Darkness
 
 Seis regresiones sobre clima, límites, iluminación interior, sombras y presupuesto. Chrome comprueba cambios de iluminación en pausa, persistencia de clima visual y capturas nocturna/niebla mediante guardados de prueba. No se afirma medición de FPS o inspección artística manual.
