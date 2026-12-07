@@ -1,6 +1,6 @@
 # ZOMBIE-404 — TIERRA MUERTA: CINEMATIC DEFINITIVE EDITION
 
-Estado: fase 00 en curso (2026-12-07). No es GOLD ni una publicación.
+Estado: CI recuperado (2026-12-07); main desplegada hasta Living Dead World III. No es GOLD.
 
 ## Línea base y bloqueo
 
@@ -32,9 +32,9 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 
 | Fase | Entrega | Estado |
 | --- | --- | --- |
-| 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
-| 01 | Art Engine: atlas, validación de recursos, pipeline | Candidata aislada; integración y Chrome pendientes |
-| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I, Architecture II y Living Dead World III; candidata sin validar en Chrome |
+| 00 | Recovery: CI, candidatas y migraciones | Runner recuperado; main pasa CI y Pages |
+| 01 | Art Engine: atlas, validación de recursos, pipeline | Integrado y validado en main; revisión visual manual pendiente |
+| 02 | World Reborn: terreno, arquitectura, exteriores | I–III desplegadas; IV en validación independiente |
 | 03 | Interiors Reborn: identidad y recorridos | Pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
@@ -66,3 +66,8 @@ Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixel
 ## WORLD REBORN III — Living Dead World
 
 10 sprites ambientales reemplazados en el atlas real: encina, roble otoñal, pino, cuatro matorrales, farola, barricada y escombros. Cuatro estados de los campamentos existentes de Elisenda y Miquel reciben objetos narrativos diferenciados sin ocultar al NPC ni añadir interacciones. Se mantienen los identificadores, dimensiones de 64 px, anclas y posiciones del mundo. Seis pruebas unitarias ejecutadas con Node 22 sobre comandos de dibujo, determinismo, variedad, límites y validación de entradas. No se ha ejecutado Phaser ni validado visualmente en Chrome. Los vehículos, señales nuevas y expansión de atrezo quedan pendientes; main se conserva sin cambios. CI sigue bloqueado y no se declara completa la fase.
+
+## Recuperación confirmada y validación de Forgotten Roads IV
+
+- El PR #16 fue fusionado externamente en main (cd862f4d3288925d2cbead55082bece11b513e20). Run 47907576187: build, Chrome offline y deploy exitosos. Incluye la cadena #13–15 y arte hasta Living Dead World III. Run previo 47907546560 (6e109d26): 172 tests, cinco rutas y build correctos, Chrome falló por timeout 'pause infected fixture' después de la donación a Elisenda. Probe 47907546644 exitoso. No se conoce la causa exacta del startup_failure original. No se declara resuelto definitivamente el fallo intermitente.
+- Se replica Forgotten Roads IV desde cc4d6bfa en una rama nueva basada en la main publicada. 30 fotogramas de vehículos y suministros; se conservan nombres, estados y anclas. Los seis tests específicos deben pasar en CI. Se refuerza el helper Escape con foco y dos frames, y se exige cierre del diálogo antes de pausar; se mantiene entrada de teclado genuina y todas las aserciones. No se fusiona hasta comprobar los resultados de esta candidata. Sin cambios de facturación. Interiors Reborn se difiere hasta validar esta línea base.
