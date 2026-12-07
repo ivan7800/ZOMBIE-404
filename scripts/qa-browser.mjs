@@ -33,7 +33,7 @@ let nextId=0; const pending=new Map(), errors=[];
 function send(method,params={}) {
   const id=++nextId;
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},method==="Page.captureScreenshot"?60000:15000);
     pending.set(id,{resolve,reject,timer});
     ws.send(JSON.stringify({id,method,params}));
   });
@@ -57,7 +57,8 @@ async function escape() {
 async function capture(name) {
   const folder=resolve("qa-artifacts");
   await mkdir(folder,{recursive:true});
-  const result=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
+  console.log("Visual QA: capturing "+name);
+  const result=await send("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:false});
   const bytes=Buffer.from(result.data,"base64");
   assert.ok(bytes.length>10000,"rendered screenshot is not empty");
   await writeFile(join(folder,name+".png"),bytes);
@@ -82,6 +83,8 @@ try {
   });
   await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true});});
   await send("Page.enable");await send("Runtime.enable");
+  await send("Page.bringToFront");
+  await send("Emulation.setFocusEmulationEnabled",{enabled:true});
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
@@ -102,16 +105,23 @@ try {
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
   await evaluate("(()=>{const s=document.querySelector('#saveSlot');s.value='1';s.dispatchEvent(new Event('change'));})()");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),false);
-  await evaluate("(()=>{window.__qaPad={connected:true,index:0,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[window.__qaPad]});document.querySelector('#continueGame').focus();})()");
+  await evaluate("(()=>{window.__qaPad={connected:true,index:0,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>{window.__qaPoll=(window.__qaPoll||0)+1;return [window.__qaPad]}});document.querySelector('#continueGame').focus();})()");
   await wait(()=>evaluate("document.querySelector('#gamepadStatus').textContent.includes('conectado')"),"gamepad detected");
-  await sleep(250);
+  const neutral = async()=>{
+    const n=await evaluate("window.__qaPoll||0");
+    await wait(()=>evaluate("document.hasFocus() && (window.__qaPoll||0)>="+(n+4)),"four gamepad polls while focused");
+  };
+  await neutral();
   await evaluate("window.__qaPad.buttons[0]={pressed:true,value:1}");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"resume using gamepad");
   await evaluate("window.__qaPad.buttons[0]={pressed:false,value:0}");
-  await sleep(250);
+  await neutral();
   await evaluate("window.__qaPad.axes=[0.8,0]");
-  await sleep(700);
-  await evaluate("window.__qaPad.axes=[0,0];window.__qaPad.buttons[9]={pressed:true,value:1}");
+  await neutral();
+  await sleep(900);
+  await evaluate("window.__qaPad.axes=[0,0]");
+  await neutral();
+  await evaluate("window.__qaPad.buttons[9]={pressed:true,value:1}");
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"gamepad pause");
   await evaluate("window.__qaPad.buttons[9]={pressed:false,value:0}");
   const moved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).player");
@@ -157,6 +167,28 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('NIEBLA')"),"fog exterior");
   await sleep(350);
   await capture("05-niebla");
+  // Exercise the real notebook, including accessibility meters and section navigation.
+  await evaluate("document.querySelector('[data-action=notebook]').click()");
+  await wait(()=>evaluate("document.querySelector('#notebook').open"),"notebook open");
+  assert.equal(await evaluate("document.querySelectorAll('#notebookMeters meter').length"),2);
+  assert.equal(await evaluate("document.querySelectorAll('#notebookRows .notebook-category').length"),2);
+  await capture("06-cuaderno");
+  await evaluate("document.querySelector('[data-tab=map]').click()");
+  assert.equal(await evaluate("document.querySelector('#notebookMeters').hidden && !document.querySelector('#fieldMap').hidden"),true);
+  await evaluate("document.querySelector('#notebook [data-close]').click()");
+  await wait(()=>evaluate("!document.querySelector('#notebook').open"),"notebook closed");
+  // Load each interior fixture using the isolated browser profile, not a player save.
+  for(const [id,sign] of [["farmacia","FARMÀCIA"],["mercado","QUEVIURES"],["central","CENTRAL"],["laboratorio","LABORATORI"],["repetidor","REPETIDOR"],["evacuacion","EVACUACIÓ"]]){
+    await escape();
+    await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause "+id);
+    await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:"+JSON.stringify(id)+",x:4.5,y:5.5};localStorage.setItem(k,JSON.stringify(s));})()");
+    await send("Page.reload");
+    await wait(ready,"reload "+id);
+    await click("continueGame");
+    await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#roomSign').textContent.includes("+JSON.stringify(sign)+")"),"render "+id);
+    await sleep(250);
+    await capture("07-"+id);
+  }
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

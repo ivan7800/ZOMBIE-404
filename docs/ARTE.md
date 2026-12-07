@@ -16,3 +16,7 @@ Texturas de suelo con hojarasca, musgo, grietas y charcos; fachadas con ventanas
 ## Cinematic Darkness · segunda pasada
 
 Cuatro frentes meteorológicos deterministas (lluvia, temporal, niebla, claro) con interpolación, iluminación y ambiente sonoro. Niebla en capas suaves, sombras de contacto y proyección estilizada, haz con dispersión limitada por obstáculos y siete perfiles de interior. Efectos atmosféricos regulables, presupuesto de partículas, sin relámpagos ni destellos meteorológicos y respeto al movimiento reducido. La meteorología es audiovisual: no modifica IA, daño, velocidad ni formato de guardado.
+
+## Forgotten Places
+
+Ocho tipos de detalles de suelo originales (papeles, cristal, medicinas, botellas, cestas, herramientas, aceite y cables), cuatro por interior colocados fuera de colisiones, botín y corredor de salida. Siete rótulos catalanes de ambientación en HUD, con una nota ambiental por sala. Variantes de estanterías y mobiliario de evacuación. Cuaderno de expedición rediseñado con medidores nativos y agrupación de mochila/almacén. Efectos de explosión y disparo refinados con movimiento reducido respetado. No se añaden recursos recogibles ni cambian los mapas.

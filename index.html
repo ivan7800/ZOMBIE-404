@@ -23,6 +23,7 @@
         <div class="mission">
           <span id="place"></span>
           <div id="climate" aria-label="Condiciones ambientales"></div>
+          <div id="roomSign" hidden></div>
           <div id="objective"></div>
         </div>
         <div class="vitals">
@@ -210,7 +211,7 @@
 
       <dialog id="notebook" aria-labelledby="notebook-title">
         <header>
-          <h2 id="notebook-title">Cuaderno de campo</h2>
+          <div><div class="dossier-kicker">CAN LLUC / ARXIU 1998</div><h2 id="notebook-title">Cuaderno de campo</h2></div>
           <button data-close type="button" class="secondary">Cerrar</button>
         </header>
         <nav aria-label="Secciones del cuaderno">
@@ -222,6 +223,7 @@
           <button data-tab="journal" type="button">Diario</button>
         </nav>
         <p id="notebookSummary"></p>
+        <div id="notebookMeters" hidden></div>
         <p id="notebookNotice" role="status"></p>
         <canvas
           id="fieldMap"

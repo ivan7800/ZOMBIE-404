@@ -113,3 +113,7 @@ npm run dev
 ## Mandos y archivos de supervivencia (FOUNDATION III)
 
 Tres ranuras independientes: la primera conserva exactamente las claves de guardado anteriores. Cambia de ranura en el menú inicial o tras una derrota; durante una partida el selector está bloqueado. Nueva partida borra únicamente la ranura activa tras confirmación. Mando con layout estándar Gamepad API (Xbox/PlayStation/Steam Deck cuando el navegador lo expone como estándar): stick izquierdo/cruceta, A usar, B coche, X recargar, Y arma, LB correr, RB golpear, LT carga, RT disparo asistido, L3 vendar, R3 linterna, View cuaderno, Menu pausa. En menús utiliza cruceta, A y B. La compatibilidad física y el mapeo concreto de cada dispositivo requieren validación.
+
+### Forgotten Places
+
+Los interiores incluyen decoración ambiental sin alterar colisiones o botín. El cuaderno agrupa mochila y almacén con medidores de capacidad. La señalización catalana aparece en el HUD al entrar en cada sala. No se cambia el formato de guardado.

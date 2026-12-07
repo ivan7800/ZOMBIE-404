@@ -562,6 +562,50 @@ function container(p: Pixels, kind: string, used: boolean) {
   if (kind === "ammo") p.line(amber, 27, 44, 30, 46);
 }
 
+// Flat floor details remain below actors; no new collision geometry.
+function roomDetail(p: Pixels, kind: string) {
+  switch(kind) {
+    case "paper":
+      p.poly("#a89b77",[[25,45],[31,42],[39,46],[33,50]]);
+      p.line("#5c5b4b",28,45,34,48);p.line("#6b6654",31,44,36,46);
+      p.poly("#c9bc95",[[22,48],[26,46],[30,48],[26,50]]);
+      break;
+    case "glass":
+      for(const [x,y] of [[22,47],[27,44],[31,49],[35,46],[39,49],[41,44]]){
+        p.poly("#718f89",[[x,y],[x+3,y-2],[x+2,y+2]]);
+        p.box("#b2ccc0",x+1,y-1);
+      }
+      break;
+    case "medicine":
+      p.poly("#9aab92",[[26,44],[32,41],[39,45],[33,48]]);
+      p.line("#a75443",29,44,34,46);p.box("#a75443",32,43,1,4);
+      p.box("#a5aa7d",24,48,3,2);p.box("#c6be91",35,49,3,1);
+      break;
+    case "bottle":
+      p.line("#7c8971",25,47,30,44,3);p.box("#b0a57b",29,43,2,2);
+      p.line("#465a4e",35,48,40,45,2);p.box("#9a9f7d",40,44,2,2);
+      break;
+    case "basket":
+      p.poly("#5e4936",[[23,46],[32,42],[41,46],[32,51]]);
+      p.line("#b29764",23,46,32,50,2);p.line("#9f8050",32,50,41,46,2);
+      for(let i=0;i<4;i++)p.line("#8c7449",27+i*3,45+i%2,27+i*3,48);
+      p.line("#aa9160",28,45,36,46);
+      break;
+    case "tools":
+      p.line("#838f87",25,48,35,43,2);p.box("#b6b9a2",34,42,3,3);
+      p.line("#8a593d",31,49,39,47,2);p.box("#a0a999",39,46,2,2);
+      break;
+    case "oil":
+      p.poly("#232e2e",[[21,47],[28,43],[34,44],[42,48],[34,51],[26,50]]);
+      p.line("#55635d",25,47,32,45);p.line("#6d7167",34,49,38,47);
+      break;
+    case "cable":
+      p.line("#232a29",22,46,28,43,2);p.line("#232a29",28,43,35,47,2);
+      p.line("#232a29",35,47,40,44,2);p.line("#a88a53",23,46,28,44);
+      p.box("#b5a16f",40,43,3,2);
+      break;
+  }
+}
 function fixture(p: Pixels, kind: string, variant: number) {
   if (kind === "taller" && variant === 1) {
     car(p, 1, true);
@@ -585,6 +629,21 @@ function fixture(p: Pixels, kind: string, variant: number) {
     p.poly("#718f91",[[27,32],[32,30],[37,33],[32,36]]);
     p.box("#c6d5bd",31,33,2);
     p.box("#bc8253",38,39,3,2);
+    return;
+  }
+  if(kind==="mercado" && variant===2){
+    p.slab(32,49,10,5,12,cedar);
+    for(let i=0;i<3;i++){
+      p.line("#382e2a",22,36+i*4,32,41+i*4,2);
+      for(let j=0;j<3;j++)p.box([amber,teal,rust[2]][(i+j)%3],24+j*3,35+i*4+j,2,2);
+    }
+    return;
+  }
+  if(kind==="evacuacion" && variant!==1){
+    p.slab(32,49,12,5,5,tin);
+    p.line("#b6b7a3",22,38,41,47,3);
+    for(let i=0;i<3;i++){p.box("#5c645e",23+i*6,39+i*2,4,5);p.box("#989c82",24+i*6,39+i*2,3,1);}
+    p.box("#a07c4c",36,46,5,4);
     return;
   }
   const ramp =
@@ -688,6 +747,8 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
         ]);
       }
   }
+  for(const kind of ["paper","glass","medicine","bottle","basket","tools","oil","cable"])
+    entries.push([`detail:${kind}`,p=>roomDetail(p,kind)]);
   for (const kind of Object.keys(buildings))
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
   for (const id of ["ambulancia","furgon","caseta","generador"])
