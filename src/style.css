@@ -705,3 +705,15 @@ dialog {
 .save-settings select { width:100%; min-height:44px; }
 #saveSummary, #gamepadStatus, .gamepad-settings p { color:var(--muted); font-size:0.8rem; line-height:1.45; margin:0.3rem 0; }
 #overlay :focus-visible, dialog :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+
+/* Reborn I: a weathered emergency dossier, with restrained motion. */
+.edition-stamp { display:inline-flex; flex-wrap:wrap; gap:.3rem; padding:.35rem .55rem; margin:.6rem 0 0; border:1px solid #827854; background:#282f24; color:#edce95; font-size:.64rem; letter-spacing:.12em; }
+.edition-stamp span { color:#bfc7ab; }
+#overlay .panel { background:linear-gradient(145deg,#222e25f5,#111b17fa 65%); }
+#overlay h1 { letter-spacing:.035em; text-shadow:2px 3px #0a110e,4px 5px #5c4935; }
+#overlay .actions button { min-height:44px; font-weight:700; letter-spacing:.025em; }
+#overlay button, dialog button, .field-bar button { transition:filter .15s,background-color .15s,transform .15s; }
+#overlay button:enabled:active, dialog button:enabled:active { transform:translateY(1px); }
+#overlay .save-settings select { border-left:3px solid #bba06a; }
+.screen-still #overlay button, .screen-still dialog button, .screen-still .field-bar button { transition:none; transform:none; }
+@media (prefers-reduced-motion: reduce) { #overlay button,dialog button,.field-bar button { transition:none; transform:none !important; } }

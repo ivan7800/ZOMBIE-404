@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve, sep, extname } from "node:path";
@@ -54,6 +54,14 @@ async function escape() {
   await sleep(120);
   await send("Input.dispatchKeyEvent",{type:"keyUp",...key});
 }
+async function capture(name) {
+  const folder=resolve("qa-artifacts");
+  await mkdir(folder,{recursive:true});
+  const result=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
+  const bytes=Buffer.from(result.data,"base64");
+  assert.ok(bytes.length>10000,"rendered screenshot is not empty");
+  await writeFile(join(folder,name+".png"),bytes);
+}
 const ready=()=>evaluate("Boolean(document.querySelector('#game canvas') && document.querySelector('#newGame') && !document.querySelector('#newGame').disabled)");
 try {
   await new Promise((r,j)=>{server.once("error",j);server.listen(0,"127.0.0.1",r);});
@@ -78,8 +86,11 @@ try {
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
+  await capture("01-menu");
   await click("newGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"new game");
+  await sleep(500);
+  await capture("02-can-lluc");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause");
   const saved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2'))");
@@ -112,6 +123,16 @@ try {
   await wait(ready,"offline PWA reload");
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"offline resume");
+  // Independent interior render fixture, after validating normal offline recovery.
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause for interior fixture");
+  await evaluate("(()=>{const key='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(key));s.inside={siteId:'taller',x:4.5,y:5.5};localStorage.setItem(key,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"interior fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#place').textContent.toLowerCase().includes('taller')"),"interior rendered");
+  await sleep(350);
+  await capture("03-taller");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

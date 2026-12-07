@@ -14,3 +14,16 @@ export function visualProps(size=26){
  return result;
 }
 export function nightIntensity(seconds){const phase=((seconds%360)+360)%360/360;return Math.max(0,Math.min(1,(Math.cos(phase*2*Math.PI)+.15)/1.15));}
+
+// Four walking poses per direction; keep legacy frame ids for idle/attack.
+export function actorAnimationFrame(back,moving,attack,phase=0){
+ if(attack)return back?7:6;
+ if(!moving)return back?3:0;
+ const index=((Math.floor(Number.isFinite(phase)?phase:0)%4)+4)%4;
+ return (back?[4,10,5,11]:[1,8,2,9])[index];
+}
+export function sceneryAccent(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0)return null;
+ const n=(x*73+y*151+x*y*17)%47;
+ return n<7?(x+y*3)%4:null;
+}

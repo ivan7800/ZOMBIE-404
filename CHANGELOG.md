@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## VISUAL OVERHAUL I · Tierra Muerta Reborn (en desarrollo)
+
+- Arte original de suelo, vegetación, fachadas, vehículos y mobiliario; hallazgos con siluetas y estados propios.
+- Atlas de 12 poses por personaje, marcha de cuatro fases y aspecto propio para Núria.
+- Primera revisión del menú y controles con movimiento reducido respetado.
+- Cuatro regresiones y capturas reales de Chrome archivadas en CI.
+
 ## FOUNDATION III · en desarrollo
 
 - Mando estándar con movimiento, combate, interacción, coche, cuaderno y navegación de menús.

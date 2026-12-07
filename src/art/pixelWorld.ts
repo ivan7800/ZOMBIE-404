@@ -118,13 +118,13 @@ function rng(seed: number) {
 }
 function floor(p: Pixels, kind: string, variant: number) {
   const colors = floors[kind];
-  const random = rng(77 + variant * 1381);
+  const random = rng(77 + variant * 1381 + Object.keys(floors).indexOf(kind) * 317);
   // Each scan line follows the 2:1 isometric grid. No visible tile outlines.
   for (let y = 0; y < 16; y++) {
     const width = (y < 8 ? y + 1 : 16 - y) * 4;
     p.box(colors[1], 32 - width / 2, 24 + y, width);
   }
-  for (let i = 0; i < (kind === "road" ? 18 : 25); i++) {
+  for (let i = 0; i < (kind === "road" ? 38 : 44); i++) {
     const y = random(16),
       width = (y < 8 ? y + 1 : 16 - y) * 4;
     const size = 1 + random(3);
@@ -139,12 +139,29 @@ function floor(p: Pixels, kind: string, variant: number) {
       p.line(colors[2], x, y - 1, x - 1, y - 3);
       p.box(colors[3], x + 1, y - 2);
     }
-    if (variant === 4) p.box("#72724f", 31, 33, 2);
+    // Autumn leaf litter, moss and low scrub, contained inside each diamond.
+    for (let i = 0; i < 7; i++) {
+      const y = 28 + random(8);
+      const half = Math.min(y - 23, 40 - y) * 2 - 2;
+      const x = 32 - half + random(half * 2 + 1);
+      p.box(["#756848", "#8b704b", "#494d35", "#9d8053"][random(4)], x, y);
+    }
+    if (variant === 4) {
+      p.line("#303d34", 27, 33, 34, 36, 2);
+      p.line("#65775a", 28, 33, 33, 35);
+      p.box("#a7a07a", 31, 34, 2);
+    }
   } else if (kind === "road" || kind === "taller") {
     if (variant % 2 === 0) {
       p.line(colors[0], 21, 30, 29, 33);
       p.line(colors[0], 29, 33, 36, 32);
       p.line(colors[0], 36, 32, 42, 34);
+      p.line(colors[2], 22, 31, 28, 34);
+    }
+    if (variant === 3 || variant === 5) {
+      p.poly("#303f40", [[24,32],[31,29],[41,32],[34,36],[27,35]]);
+      p.line("#708285", 26, 32, 32, 30);
+      p.line("#526669", 32, 34, 37, 32);
     }
   } else {
     p.line(colors[0], 17, 32, 30, 38);
@@ -168,6 +185,9 @@ function trees(p: Pixels, variant: number) {
   p.line("#352f27", 32, 48, 32, 30, 3);
   p.line("#736044", 33, 46, 34, 31);
   const random = rng(variant + 361);
+  p.line("#5b503b", 32, 47, 27, 38, 2);
+  p.line("#7b6d4a", 34, 43, 39, 36);
+  for (let i = 0; i < 8; i++) p.box("#726243", 22 + random(20), 47 + random(4));
   const leaves =
     variant === 2
       ? ["#182e2c", "#294840", "#3c6250", "#647960"]
@@ -193,7 +213,7 @@ function trees(p: Pixels, variant: number) {
       [x - w + 3, y + 9],
     ]);
     p.line(leaves[2], x - w + 3, y + 4, x - 2, y - 1);
-    for (let n = 0; n < 8; n++)
+    for (let n = 0; n < 19; n++)
       p.box(
         leaves[2 + random(2)],
         x - 4 + random(9),
@@ -201,6 +221,15 @@ function trees(p: Pixels, variant: number) {
         1 + random(2),
       );
   }
+}
+// Window on the receding right façade; sill, glass, reflection and frame.
+function rightWindow(p: Pixels, x: number, y: number, width: number, height: number, lit = false) {
+  const fall = Math.floor(width / 2);
+  p.poly("#202a29", [[x,y],[x+width,y-fall],[x+width,y-fall+height],[x,y+height]]);
+  p.poly(lit ? "#b69b60" : "#405759", [[x+1,y+1],[x+width-1,y-fall+2],[x+width-1,y-fall+height-1],[x+1,y+height-1]]);
+  p.line("#768b80", x+1,y+2,x+width-1,y-fall+3);
+  p.line("#26312e", x+Math.floor(width/2),y,x+Math.floor(width/2),y+height-2);
+  p.line("#a3997d", x-1,y+height,x+width+1,y-fall+height);
 }
 function opening(
   p: Pixels,
@@ -317,6 +346,16 @@ function building(p: Pixels, kind: string) {
   );
   opening(p, 24, foot - h - 1, 5, 10, signal);
   p.line(colors[3], 37, foot - h + 5, 31 + w, foot - d - h + 6);
+  rightWindow(p, 35, foot - h + 4, 6, 6, kind === "masia");
+  if (w >= 15) rightWindow(p, 43, foot - h, 5, 6, kind === "research");
+  // Damp masonry, chipped render, and drainage at the ground contact.
+  for (let i = 0; i < 5; i++) {
+    const x = 35 + i * 2;
+    const y = foot - Math.floor((x - 32) / 2) - 2;
+    p.box(i % 2 ? "#69684b" : "#363f33", x, y, 2, 2);
+  }
+  p.line("#383e35", 33, foot, 32 + w, foot - d);
+  p.box("#7d7158", 25, foot - 1, 5, 2);
   if (["masia", "shelter"].includes(kind)) {
     roof(p, 32, foot - h, w);
     p.box(stone[0], 22, foot - h - 24, 4, 10);
@@ -326,6 +365,17 @@ function building(p: Pixels, kind: string) {
     p.line(signal, 33, foot - h - 1, 31 + w, foot - d - h);
   }
   switch (kind) {
+    case "masia":
+      // Shutters, boarded door, old stone stoop and rainwater barrel.
+      p.line("#32291f", 15, 27, 15, 35, 3);
+      p.line("#8c6844", 17, 28, 17, 34);
+      p.line("#483f2e", 25, 36, 28, 38, 2);
+      p.line("#8a7651", 25, 39, 28, 37);
+      p.slab(32, 54, 6, 3, 2, foundation);
+      p.box("#263631", 44, 39, 4, 7);
+      p.box("#577268", 44, 38, 4, 2);
+      p.box("#9c9974", 45, 39, 1, 3);
+      break;
     case "radio":
       for (const x of [15, 21]) {
         p.box(rust[1], x, 37, 4, 8);
@@ -333,14 +383,29 @@ function building(p: Pixels, kind: string) {
       }
       p.box(rust[2], 47, 18, 3, 22);
       p.box("#e2be87", 43, 16, 9, 4);
+      p.box("#6c352c", 44, 17, 7, 2);
+      p.line("#252c2a", 19, 40, 20, 45);
+      p.line("#252c2a", 25, 40, 26, 45);
+      p.poly("#626c65", [[11,32],[25,25],[37,31],[23,38]]);
+      p.line("#c3b292", 11,32,23,38,2);
+      p.line("#484e48", 12,33,12,43,2);
+      p.line("#484e48", 23,38,23,48,2);
       break;
     case "fuel":
       for (let i = 0; i < 4; i++)
         p.line(tin[2], 19, 35 + i * 2, 28, 39 + i * 2);
       p.box(amber, 38, 37, 4, 5);
+      p.line("#1f292a", 22, 36, 22, 46, 2);
+      p.line("#9b9b81", 20, 34, 29, 38, 2);
+      p.box("#9a6948", 36, 42, 6, 3);
+      p.line("#252f2c", 37, 44, 40, 44);
       break;
     case "central":
       mast(p, 40, 26, 19, teal);
+      p.box("#293332", 22, 34, 7, 5);
+      p.box("#718c84", 23, 35, 4, 1);
+      p.line("#303a38", 39, 18, 30, 29);
+      p.line("#7a8171", 39, 18, 31, 27);
       break;
     case "shelter":
       mast(p, 43, 24, 17, red);
@@ -354,6 +419,10 @@ function building(p: Pixels, kind: string) {
     case "research":
       for (let i = 0; i < 3; i++) p.box(teal, 36 + i * 4, 36 - i * 2, 3, 3);
       p.box(chalk[3], 24, 32, 7, 3);
+      p.box("#353e41", 26, 33, 3, 1);
+      p.poly("#344b4d", [[19,23],[30,17],[37,20],[26,26]]);
+      for (let i = 0; i < 3; i++) p.line("#72888a", 22+i*3, 23-i, 26+i*3, 25-i);
+      p.line("#b8c5a6", 34, 31, 36, 36, 2);
       break;
     case "evacuation":
       p.box(red, 15, 27, 12, 6);
@@ -410,6 +479,20 @@ function car(p: Pixels, direction: number, wreck = false) {
   hull(wreck ? rust[2] : "#729286", 0.65, -0.65, 0.33, 5);
   hull("#2a4046", 0.25, -0.47, 0.28, 7);
   hull(wreck ? stone[1] : "#a1b5a0", 0.05, -0.35, 0.23, 9);
+  // Door seams, reflections, windscreen and period bumpers follow heading.
+  for (const side of [-0.32, 0.32]) {
+    const a=point(-0.02,side,5), b=point(-0.02,side,2);
+    p.line("#263a39",a[0],a[1],b[0],b[1]);
+    const c=point(-0.32,side,6);
+    p.box(wreck ? "#683b32" : "#d0c3a0",c[0],c[1],2);
+  }
+  const screenA=point(0.24,-0.23,7), screenB=point(0.24,0.23,7);
+  p.line("#95afb0", screenA[0],screenA[1],screenB[0],screenB[1]);
+  if (wreck) {
+    const dent=point(0.49,0.1,5);
+    p.box("#522e2a",dent[0]-1,dent[1],4,2);
+    p.line("#9d825e",dent[0],dent[1]-1,dent[0]+3,dent[1]+1);
+  }
   for (const side of [-0.25, 0.25]) {
     const [fx, fy] = point(0.64, side, 4);
     const [bx, by] = point(-0.64, side, 4);
@@ -417,6 +500,45 @@ function car(p: Pixels, direction: number, wreck = false) {
     p.box(red, bx, by, 2);
   }
 }
+function fieldScene(p: Pixels, id: string, used: boolean) {
+  if (id === "ambulancia" || id === "furgon") {
+    shadow(p, 18, 49);
+    const medical = id === "ambulancia";
+    const body: Ramp = medical ? chalk : tin;
+    p.slab(32,48,15,6,9,body);
+    p.poly("#233438",[[21,36],[31,30],[40,34],[32,39]]);
+    p.line("#b6c1af",22,36,31,31);
+    p.poly(medical ? "#afb7aa" : "#63776f",[[32,40],[45,34],[45,41],[32,47]]);
+    p.line(medical ? "#a64b3d" : "#d6ac6c",33,43,44,37,2);
+    if (medical) {
+      p.box("#ad483a",37,38,2,6); p.box("#ad483a",35,40,6,2);
+      p.box("#839caa",25,30,4,2); p.box("#a9c8ce",30,31,4,2);
+    } else {
+      p.box("#718280",34,38,6,3); p.box("#2a393a",35,39,4,1);
+    }
+    for (const [x,y] of [[19,45],[29,51],[42,43]]) {
+      p.box("#151b1c",x,y,5,4); p.box("#797d71",x+1,y+1,2,2);
+    }
+    p.box("#a75b46",44,42,2,2);
+    if (used) p.poly("#252c2a",[[18,36],[23,38],[23,46],[18,44]]);
+    return;
+  }
+  shadow(p, 10, 50);
+  if (id === "caseta") {
+    p.slab(32,50,10,5,14,cedar);
+    p.slab(32,36,12,6,3,tin);
+    opening(p,24,36,5,8,used ? "#515849" : amber);
+    rightWindow(p,35,39,5,5,!used);
+    p.box("#847d62",21,45,5,2);
+  } else {
+    p.slab(32,49,10,5,7,tin);
+    for(let i=0;i<4;i++) p.line("#262f2e",24,40+i,30,43+i);
+    p.box("#a38c53",35,39,5,3);
+    p.box("#313f37",37,35,2,4);
+    if(!used) { p.slab(43,49,3,2,6,rust); p.box(amber,42,40,3,1); }
+  }
+}
+
 function container(p: Pixels, kind: string, used: boolean) {
   const ramp = used
     ? tin
@@ -446,6 +568,25 @@ function fixture(p: Pixels, kind: string, variant: number) {
     return;
   }
   shadow(p, 10);
+  if (kind === "farmacia" && variant === 1) {
+    p.slab(32,49,11,5,11,chalk);
+    p.slab(32,38,12,6,2,chalk);
+    for(let i=0;i<4;i++) {
+      p.box("#d3c7ac",24+i*3,34+i%2,2,4);
+      p.box(i%2 ? teal : red,24+i*3,35+i%2,2,1);
+    }
+    p.box("#4c6a62",32,44,8,3);
+    return;
+  }
+  if (kind === "laboratorio" && variant === 2) {
+    // Centrifuge and sample cabinet.
+    p.slab(32,49,10,5,8,chalk);
+    p.slab(32,39,5,3,5,tin);
+    p.poly("#718f91",[[27,32],[32,30],[37,33],[32,36]]);
+    p.box("#c6d5bd",31,33,2);
+    p.box("#bc8253",38,39,3,2);
+    return;
+  }
   const ramp =
     kind === "laboratorio" || kind === "farmacia"
       ? chalk
@@ -549,6 +690,17 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
   }
   for (const kind of Object.keys(buildings))
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
+  for (const id of ["ambulancia","furgon","caseta","generador"])
+    for(const used of [false,true]) entries.push([`field:${id}:${Number(used)}`,p=>fieldScene(p,id,used)]);
+  for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>{
+    shadow(p,8,49);
+    const random=rng(123+v*917);
+    for(let i=0;i<18;i++){
+      const x=22+random(20),y=45+random(4),h=2+random(5);
+      p.line(["#526246","#817951","#344a38","#a38a59"][random(4)],x,y,x+(i%3-1),y-h);
+    }
+    for(let i=0;i<6;i++)p.box("#b09964",26+random(12),42+random(6));
+  }]);
   for (let v = 0; v < 3; v++) {
     entries.push([
       `stone-wall:${v}`,
