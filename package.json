@@ -9,10 +9,12 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.mjs",
     "check": "npm run test && npm run qa:campaign && npm run build",
-    "desktop": "electron .",
-    "desktop:dist": "npm run build && electron-builder",
+    "desktop": "node scripts/desktop-tools.mjs run",
+    "desktop:dist": "npm run build && node scripts/desktop-tools.mjs package",
     "play": "node scripts/play.mjs",
-    "qa:campaign": "node scripts/qa-campaign.mjs"
+    "qa:campaign": "node scripts/qa-campaign.mjs",
+    "desktop:install": "node scripts/desktop-tools.mjs install",
+    "qa:browser": "node scripts/qa-browser.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.2.8",
@@ -21,35 +23,9 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "electron": "^35.0.0",
-    "electron-builder": "^26.0.0",
     "typescript": "^5.8.0",
-    "vite": "^6.2.0"
-  },
-  "main": "desktop/main.cjs",
-  "build": {
-    "appId": "com.zombie404.game",
-    "productName": "ZOMBIE-404",
-    "files": [
-      "dist/**/*",
-      "desktop/main.cjs"
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "category": "Game"
-    },
-    "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ]
-    }
+    "vite": "^6.2.0",
+    "esbuild": "0.25.12"
   },
   "engines": {
     "node": ">=22"

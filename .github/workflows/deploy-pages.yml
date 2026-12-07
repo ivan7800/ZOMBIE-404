@@ -31,11 +31,15 @@ jobs:
         run: npm ci
       - name: Audit production dependencies (high and critical)
         run: npm audit --omit=dev --audit-level=high
-      - name: Audit all dependencies (report including development tools)
-        run: npm audit --audit-level=moderate
+      - name: Audit web build toolchain (high and critical)
+        run: npm audit --audit-level=high
+      - name: Audit isolated native toolchain (informative; native scripts enforce gate)
+        run: npm --prefix desktop-tools audit --package-lock-only --audit-level=moderate
         continue-on-error: true
       - name: Run unit tests, five campaign routes and build
         run: npm run check
+      - name: Chrome smoke test (production build and offline)
+        run: npm run qa:browser
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5

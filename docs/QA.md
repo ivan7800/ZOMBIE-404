@@ -1,5 +1,9 @@
 # Informe de verificación
 
+## FOUNDATION II · aislamiento web y validación Chrome
+
+La instalación raíz usa únicamente el árbol web. Electron y electron-builder conservan su lockfile en `desktop-tools/`; sus comandos se bloquean ante alertas altas o críticas. La auditoría web completa es bloqueante a ese mismo nivel. Se separa Phaser en un chunk propio sin afirmar mejoras de FPS. La prueba Chrome ejecuta el build real bajo `/ZOMBIE-404/`, arranca una partida, pausa, recupera el guardado y comprueba la recarga sin servidor. Los resultados se verifican en CI; no sustituye una campaña manual ni valida instaladores o móvil físico.
+
 ## FOUNDATION · candidata
 
 Se añaden cuatro regresiones de recuperación de guardados, incluida la muerte permanente. `npm run check` incluye ahora las cinco rutas de `qa:campaign`, sin renderizado real. GitHub Actions valida también los pull requests y comprueba las dependencias de producción (altas y críticas); la auditoría completa informa sobre herramientas de desarrollo sin bloquear automáticamente. Los resultados de la nueva candidata deben comprobarse en su ejecución de CI. No se declaran resueltas las vulnerabilidades ni la validación física.
