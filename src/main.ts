@@ -286,13 +286,13 @@ function renderNotebook(focusAction?: string) {
   if (data.map) {
     const ctx = canvas.getContext("2d")!;
     const m = data.map;
-    const size = canvas.width / 26;
+    const size = canvas.width / m.size;
     ctx.fillStyle = "#26372b";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#596057";
-    ctx.fillRect(11 * size, 0, 3 * size, canvas.height);
-    ctx.fillRect(0, 11 * size, canvas.width, 3 * size);
-    ctx.fillRect(3 * size, 6 * size, 20 * size, size);
+    for(const key of m.roads){const [x,y]=key.split(",").map(Number);ctx.fillRect(x*size,y*size,size+0.5,size+0.5);}
+    ctx.strokeStyle="#b9a97b55";ctx.lineWidth=1;
+    ctx.strokeRect(0,0,26*size,26*size);
     const marker = (x: number, y: number, color: string, radius: number) => {
       ctx.fillStyle = color;
       ctx.beginPath();

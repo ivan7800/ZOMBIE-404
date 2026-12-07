@@ -1,4 +1,5 @@
 // Independent, deterministic simulation helpers. No browser or Phaser dependency.
+import { MAP_SIZE } from "./rules.mjs";
 export const ITEMS = {
   bandage: { name: "Vendas", weight: 1, max: 5 },
   scrap: { name: "Chatarra", weight: 2, max: 10 },
@@ -76,7 +77,7 @@ export function hasLineOfSight(a, b, blocked) {
   }
   return true;
 }
-export function nextStep(start, target, blocked, size = 26) {
+export function nextStep(start, target, blocked, size = MAP_SIZE) {
   const s = [Math.floor(start.x), Math.floor(start.y)],
     t = [Math.floor(target.x), Math.floor(target.y)];
   const key = (x, y) => `${x},${y}`;

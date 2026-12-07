@@ -20,3 +20,7 @@ Cuatro frentes meteorológicos deterministas (lluvia, temporal, niebla, claro) c
 ## Forgotten Places
 
 Ocho tipos de detalles de suelo originales (papeles, cristal, medicinas, botellas, cestas, herramientas, aceite y cables), cuatro por interior colocados fuera de colisiones, botín y corredor de salida. Siete rótulos catalanes de ambientación en HUD, con una nota ambiental por sala. Variantes de estanterías y mobiliario de evacuación. Cuaderno de expedición rediseñado con medidores nativos y agrupación de mochila/almacén. Efectos de explosión y disparo refinados con movimiento reducido respetado. No se añaden recursos recogibles ni cambian los mapas.
+
+## THE VALLEY I
+
+Hospital, estación y caseta del cementerio con fachadas, mobiliario, paletas, carteles y luz propios. Tres nuevos distritos al este y al sur, conectados por la carretera. La primera expansión conserva las ocho apariciones exteriores originales; el peligro adicional reside en los seis infectados interiores.

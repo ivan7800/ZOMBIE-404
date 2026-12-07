@@ -1,4 +1,5 @@
-export const MAP_SIZE = 26;
+export const LEGACY_MAP_SIZE = 26;
+export const MAP_SIZE = 34;
 export const TILE_W = 96;
 export const TILE_H = 48;
 export const PLAYER_SPEED = 3.7;

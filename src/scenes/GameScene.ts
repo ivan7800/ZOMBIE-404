@@ -300,6 +300,9 @@ const roomFirstLines: Record<string, string> = {
   laboratorio: "Alguien numeró las puertas por fuera. Y las cerró por dentro.",
   repetidor: "Los cables vibran. El viento no explica ese ritmo.",
   evacuacion: "Han dejado una lista de pasajeros. Hay nombres tachados a mano.",
+  hospital:"El tablón de urgencias sigue lleno. No queda nadie para llamar a los pacientes.",
+  estacion:"El reloj del andén está detenido. El último tren no llegó.",
+  cementerio:"El registro acaba antes del último entierro. La tierra sigue húmeda.",
 };
 
 export class GameScene extends Phaser.Scene {
@@ -620,6 +623,9 @@ export class GameScene extends Phaser.Scene {
 
   private district() {
     const { x, y } = this.state.player;
+    if(x>=26&&y>=26)return "La Vall · Distrito ferroviario";
+    if(x>=26)return "Les Comes · Hospital y extrarradio";
+    if(y>=26)return "Sant Roc · Camposanto y caminos";
     if (x < 10 && y < 12) return "La Plaça · Comercios";
     if (x > 15 && y < 12) return "Polígono de les Comes";
     if (x < 10 && y > 13) return "Urbanización dels Pins";
@@ -1374,6 +1380,8 @@ export class GameScene extends Phaser.Scene {
         summary: `Posición exterior ${s.player.x.toFixed(1)}, ${s.player.y.toFixed(1)} · Verde: puertas. Ámbar: objetivo. Cobre: botín. Azul: coche. Celeste: hallazgos.`,
         map: {
           player: s.player,
+          size:MAP_SIZE,
+          roads:[...this.roads],
           sites: SITES,
           loot: s.loot.filter((item) => !item.taken),
           fieldEvents: (fieldEvents as FieldEvent[]).filter(
@@ -2307,7 +2315,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       for (const landmark of landmarks as (Position & { kind: string })[]) {
         const color =
-          landmark.kind === "research"
+          ["research","hospital"].includes(landmark.kind)
             ? "#8fdedc"
             : ["relay", "evacuation"].includes(landmark.kind)
               ? "#f47c54"

@@ -22,6 +22,9 @@ const buildingTiles = {
   evacuation: [22, 16],
   farmacia: [6, 15],
   mercado: [8, 4],
+  hospital: [30, 10],
+  estacion: [31, 30],
+  cementerio: [7, 30],
 };
 export const landmarks = Object.entries(buildingTiles).map(
   ([kind, [x, y]]) => ({
@@ -46,7 +49,8 @@ export function generateWorld() {
       if (
         Math.abs(x - 12) <= 1 ||
         Math.abs(y - 12) <= 1 ||
-        (y === 6 && x > 2 && x < 23)
+        (y === 6 && x > 2 && x < 23) ||
+        ((x >= 26 || y >= 26) && (Math.abs(x - 28) <= 1 || Math.abs(y - 28) <= 1))
       )
         roads.add(`${x},${y}`);
       if (

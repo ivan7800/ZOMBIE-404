@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## THE VALLEY I · expansión oriental y meridional (en desarrollo)
+
+- Mapa de 34×34 casillas, tres nuevos distritos y carreteras secundarias.
+- Hospital, estación y cementerio explorables con botín persistente, seis infectados interiores y arte propio.
+- Mapa del cuaderno actualizado a la geometría real; migración de partidas v2 conservando progreso.
+
 ## VISUAL OVERHAUL III · Forgotten Places (en desarrollo)
 
 - Decoración ambiental y señalización catalana de los siete interiores.

@@ -36,7 +36,10 @@ const ROOM_DETAILS = {
  central:{sign:"CENTRAL · AVARIES",note:"Los partes de averías se amontonan junto a las líneas cortadas.",objects:["cable","paper","cable","glass"]},
  laboratorio:{sign:"LABORATORI · ACCÉS RESTRINGIT",note:"Las etiquetas de las muestras siguen ordenadas. El cristal del pasillo no.",objects:["glass","medicine","paper","glass"]},
  repetidor:{sign:"REPETIDOR · PERILL",note:"Un esquema de conexiones y fusibles abandonados en el suelo.",objects:["cable","tools","paper","cable"]},
- evacuacion:{sign:"EVACUACIÓ · SORTIDA",note:"Maletas abiertas y formularios esperan a quienes no llegaron.",objects:["paper","basket","bottle","paper"]}
+ evacuacion:{sign:"EVACUACIÓ · SORTIDA",note:"Maletas abiertas y formularios esperan a quienes no llegaron.",objects:["paper","basket","bottle","paper"]},
+ hospital:{sign:"HOSPITAL · URGÈNCIES",note:"Las listas de triaje siguen abiertas. Alguien dejó las luces encendidas.",objects:["medicine","paper","glass","medicine"]},
+ estacion:{sign:"ESTACIÓ · VIA 1",note:"El último billete lleva una fecha que nadie quiere recordar.",objects:["paper","basket","bottle","cable"]},
+ cementerio:{sign:"CEMENTIRI · SANT ROC",note:"Un registro de entierros termina en una página sin nombres.",objects:["tools","paper","oil","basket"]}
 };
 export function roomDetails(id){
  if(!Object.hasOwn(ROOM_DETAILS,id))return null;
