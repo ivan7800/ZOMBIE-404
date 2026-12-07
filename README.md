@@ -133,3 +133,7 @@ Fábrica de les Comes (tres infectados y suministros industriales) y refugio sec
 ### INFECTED I — Evolution (candidata)
 
 Siete roles: caminante, corredor, bruto, chillador, acechador, dormido y reptante. Los dormidos despiertan por proximidad visible, ruido, daño o alarma; no vuelven a dormir al cargar. Los reptantes son lentos, sensibles al ruido y de silueta baja. Los corredores alertan a aliados cercanos cuando ven al jugador, sin propagación recursiva. Nuevas apariciones en partidas nuevas y patrullas remotas; no se sustituyen los enemigos existentes de partidas antiguas. Navegación rectangular corregida.
+
+### INFECTED II — The Horde (candidata)
+
+Octavo rol: rastreador (oído y memoria superiores). Tras perder contacto, los infectados buscan en hasta dos puntos próximos a la última posición conocida y abandonan la búsqueda al vencer su plazo. Separación moderada de grupos, asaltantes que avanzan a Can Lluc aunque no vean al jugador, ruido de pasos y visibilidad según iluminación física, movimiento y niebla. El indicador de ruido no revela enemigos ocultos. No se aumenta el presupuesto de patrullas ni el daño base.

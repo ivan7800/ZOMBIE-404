@@ -738,3 +738,5 @@ dialog {
 #notebookRows button { min-height:40px;white-space:normal;max-width:48%; }
 #notebook[data-section="journal"] #notebookRows li { border-left:3px solid #8b7854;line-height:1.55; }
 @media(max-width:600px){#notebook nav{grid-template-columns:repeat(3,minmax(0,1fr));}#notebookMeters{grid-template-columns:1fr;}#notebookRows li{padding:.5rem;}#roomSign{font-size:.55rem;}}
+
+#threatStatus{font-size:.62rem;letter-spacing:.065em;margin-top:.25rem;color:#c3cdb5;line-height:1.35} #threatStatus[data-noise="MEDIO"]{color:#e2bf7b} #threatStatus[data-noise="ALTO"]{color:#f0a887} @media(max-width:600px){#threatStatus{font-size:.55rem;letter-spacing:.025em}}

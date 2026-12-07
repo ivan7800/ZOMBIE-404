@@ -179,6 +179,26 @@ function reload(s) {
   assert.deepEqual(s.state.inside, before.inside);
   assert.deepEqual(s.state.fieldEvents, before.fieldEvents);
 }
+// Actual GameScene AI, with deterministic fixture positions and no renderer.
+{
+ const {scene}=setup("story"),s=scene.state;
+ const z={id:"search-fixture",x:16.5,y:16.5,hp:3,alive:true,role:"walker",attackCooldown:0};
+ s.zombies=[z];s.player.x=18.5;s.player.y=16.5;s.time=1;
+ scene.updateEnemies(.05,new Set());
+ const known={...scene.intents.get(z).destination};
+ assert.equal(scene.intents.get(z).phase,"chase");
+ // The target moves behind cover: investigation must use the previous position.
+ s.player.x=28.5;s.player.y=28.5;z.x=known.x;z.y=known.y;s.time=1.1;
+ scene.updateEnemies(.05,new Set());
+ const search=scene.intents.get(z);
+ assert.equal(search.phase,"search");assert.deepEqual(search.anchor,known);
+ s.time=search.until+.1;scene.updateEnemies(.05,new Set());
+ assert.equal(scene.intents.has(z),false);
+ const raider={id:"siege-fixture",x:9,y:12,hp:3,alive:true,role:"walker",attackCooldown:0,siegeDay:3};
+ s.zombies=[raider];scene.updateEnemies(.05,new Set());
+ assert.equal(scene.intents.get(raider).phase,"siege");assert.ok(raider.x>9);
+ console.log("AI: witness, bounded search, forgetting and siege approach passed.");
+}
 const runs = [
   ["story", "signal", "invite", "warn", "station", "alarm", 0, "rescue"],
   [
