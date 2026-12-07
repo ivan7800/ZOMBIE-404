@@ -119,6 +119,7 @@ game.events.on("ready-to-play", () => {
 });
 game.events.on("show-overlay", showMenu);
 game.events.on("sound", (name: string, pan=0) => audio.play(name, pan));
+game.events.on("infected-voice",(family:string,variant:number,spatial:{gain:number;pan:number;cutoff:number})=>audio.infectedVoice(family,variant,spatial));
 game.events.on("tension", (level: number) => audio.tension(level));
 let chapterTimer = 0;
 game.events.on("chapter", (title: string, line: string) => {

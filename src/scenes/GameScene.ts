@@ -9,7 +9,7 @@ import {
   shotTargets,
 } from "../core/arsenal.mjs";
 import { buildActorAtlas, ACTOR_SCALE } from "../art/actorAtlas";
-import { stereoPan } from "../core/audioMix.mjs";
+import {voiceFamily,voiceSpatial,voiceVariant} from "../core/infectedVoice.mjs";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
 import { worldArtSpec } from "../art/hdWorldArt.mjs";
@@ -368,6 +368,8 @@ export class GameScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   private blastCd = 0;
   private cries = new WeakMap<Zombie, number>();
+  private nextVoiceAt=0;
+  private voiceCooldown=new WeakMap<Zombie,number>();
   private alertCooldown = new WeakMap<Zombie, number>();
   private heardAt: Position | null = null;
   private attackCd = 0;
@@ -489,6 +491,8 @@ export class GameScene extends Phaser.Scene {
     this.impacts = [];
     this.blastCd = 0;
     this.cries = new WeakMap();
+    this.nextVoiceAt=0;
+    this.voiceCooldown=new WeakMap();
     this.alertCooldown = new WeakMap();
     this.sprinting = false;
     this.moving = false;
@@ -1564,11 +1568,26 @@ export class GameScene extends Phaser.Scene {
     return message;
   }
 
+  private infectedVoices(threats: Zombie[],pos: Position,blocked: Set<string>) {
+    const s=this.state;
+    if(s.time<this.nextVoiceAt)return;
+    this.nextVoiceAt=s.time+1.35;
+    const near=threats.filter(z=>z.alive&&!sleeping(z)&&(this.voiceCooldown.get(z)??0)<=s.time&&distance(z,pos)<8).sort((a,b)=>distance(a,pos)-distance(b,pos))[0];
+    if(!near)return;
+    const range=distance(near,pos),family=voiceFamily(near.role,range);
+    if(!family)return;
+    const spatial=voiceSpatial(range,iso(near.x,near.y).x-iso(pos.x,pos.y).x,!hasLineOfSight(pos,near,blocked),!!s.inside);
+    if(spatial.gain<.025)return;
+    this.voiceCooldown.set(near,s.time+7+voiceVariant(near.id,s.time));
+    this.game.events.emit("infected-voice",family,voiceVariant(near.id,s.time),spatial);
+  }
+
   private updateEnemies(dt: number, blocked: Set<string>) {
     const s = this.state;
     const pos = s.inside ?? s.player;
     const diff = DIFFICULTIES[s.difficulty];
     const threats = this.enemies();
+    this.infectedVoices(threats,pos,blocked);
     const darkness = lightStrength(s.time) < 0.34;
     const lit = this.torch && !s.vehicle.driving && (darkness || !!s.inside);
     const visibility=stealthVisibility({light:lightStrength(s.time),inside:!!s.inside,lit,moving:this.moving,sprint:this.sprinting,driving:s.vehicle.driving,fog:weatherAt(s.time).fog});
@@ -1593,7 +1612,7 @@ export class GameScene extends Phaser.Scene {
           recalc: 0,
         });
       }
-      this.game.events.emit("sound", "scream", stereoPan(iso(z.x,z.y).x,iso(pos.x,pos.y).x));
+      this.game.events.emit("infected-voice","shriek",voiceVariant(z.id,s.time),voiceSpatial(distance(z,pos),iso(z.x,z.y).x-iso(pos.x,pos.y).x,false,!!s.inside));
       this.flash("Un chillador ha dado la alarma.", 1800);
       break;
     }

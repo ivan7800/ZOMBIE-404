@@ -1,6 +1,8 @@
 import { soundRecipe } from "../core/atmosphere.mjs";
 import { clampAudio, normalizeMix, nextMusicMode, musicCue, effectVariant } from "../core/audioMix.mjs";
+import {MAX_VOICES,VOICE_RATE,synthVoice} from "../core/infectedVoice.mjs";
 type MixChannel = "music" | "ambience" | "effects";
+type VoiceSpatial={gain:number;pan:number;cutoff:number};
 
 export class AudioDirector {
   private context: AudioContext | null = null;
@@ -21,6 +23,8 @@ export class AudioDirector {
   private windLevel: GainNode | null = null;
   private bassLevel: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private voiceBuffers=new Map<string,AudioBuffer>();
+  private voices=new Set<AudioBufferSourceNode>();
   private enabled = true;
   private volume = 0.65;
   private location = "";
@@ -73,7 +77,7 @@ export class AudioDirector {
     if(this.playing===playing)return;
     this.playing=playing;
     if(this.context&&this.musicTransport)this.musicTransport.gain.setTargetAtTime(playing?1:0,this.context.currentTime,.12);
-    if(!playing){this.nextMusicAt=0;this.musicStep=0;}
+    if(!playing){this.nextMusicAt=0;this.musicStep=0;for(const voice of this.voices){try{voice.stop();}catch{}}this.voices.clear();}
     this.tension(playing?this.threat:0);
   }
 
@@ -201,6 +205,30 @@ export class AudioDirector {
       osc.start(start);osc.stop(start+cue.duration+.015);
       osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
     }
+  }
+
+  infectedVoice(family:string,variant:number,spatial:VoiceSpatial) {
+    const ctx=this.context,bus=this.effectsBus;
+    if(!ctx||ctx.state!=="running"||!bus||!this.enabled||!this.playing||this.mix.effects<=0||!Number.isFinite(spatial?.gain)||spatial.gain<=0||this.voices.size>=MAX_VOICES)return;
+    const key=family+":"+variant;
+    let buffer=this.voiceBuffers.get(key);
+    if(!buffer){
+      let samples: Float32Array;
+      try{samples=synthVoice(family,variant);}catch{return;}
+      buffer=ctx.createBuffer(1,samples.length,VOICE_RATE);
+      buffer.getChannelData(0).set(samples);
+      this.voiceBuffers.set(key,buffer);
+    }
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    source.buffer=buffer;
+    filter.type="lowpass";filter.frequency.value=Math.max(300,Math.min(6000,Number.isFinite(spatial.cutoff)?spatial.cutoff:1200));
+    gain.gain.value=Math.min(1,Math.max(0,spatial.gain))*.25;
+    const pan=typeof ctx.createStereoPanner==="function"?ctx.createStereoPanner():null;
+    if(pan){pan.pan.value=Math.max(-1,Math.min(1,Number.isFinite(spatial.pan)?spatial.pan:0));pan.connect(bus);}
+    source.connect(filter).connect(gain).connect(pan??bus);
+    this.voices.add(source);
+    source.onended=()=>{this.voices.delete(source);source.disconnect();filter.disconnect();gain.disconnect();pan?.disconnect();};
+    try{source.start();}catch{this.voices.delete(source);source.disconnect();filter.disconnect();gain.disconnect();pan?.disconnect();}
   }
 
   private transient(ctx: AudioContext, output: GainNode, name: string) {
