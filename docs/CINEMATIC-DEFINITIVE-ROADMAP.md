@@ -34,7 +34,7 @@ Verificación de la herramienta: node --check y cinco escenarios con un reposito
 | --- | --- | --- |
 | 00 | Recovery: CI, candidatas y migraciones | En curso; bloqueada la validación real |
 | 01 | Art Engine: atlas, validación de recursos, pipeline | Candidata aislada; integración y Chrome pendientes |
-| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I en candidata aislada; pendiente build y Chrome |
+| 02 | World Reborn: terreno, arquitectura, exteriores | Terrenos I y Architecture II en candidata aislada; pendiente build y Chrome |
 | 03 | Interiors Reborn: identidad y recorridos | Pendiente |
 | 04 | Human & Infected: sprites, retratos, animaciones | Pendiente |
 | 05 | Cinematic Light: clima y luces | Pendiente |
@@ -58,3 +58,7 @@ Rama cinematic-01-art-engine, aislada de main y basada en recovery. Los dos atla
 ## WORLD REBORN I — superficies del valle
 
 Rama cinematic-02-world-reborn. Se integra terrainArt.mjs en el atlas real pixelWorld.ts para cinco superficies exteriores con seis variantes cada una: 30 dibujos deterministas de asfalto, hierba, bosque, arcén y borde del valle. Grietas ramificadas, charcos con reflejos estáticos, grava, barro, musgo, hojarasca y ramas. Se conservan el recorte exacto de 32×16, nombres de fotograma, marcadores de carretera, arte interior y geometría. Seis pruebas unitarias de Node 22 aprobadas localmente (máscara, determinismo, variedad, colores, pintado, entradas inválidas). No son una prueba del build Phaser ni de la experiencia visual completa. CI sigue en startup_failure, sin nuevos runs; no se fusiona ni publica. Pendiente arquitectura exterior y vegetación.
+
+## WORLD REBORN II — Architecture
+
+18 edificios existentes con seis perfiles de materiales (piedra, chapa, madera, azulejo, hormigón y revoco). Nuevas juntas, vetas, oxidación, humedad, tejas y cubiertas mediante píxeles deterministas proyectados dentro de las caras originales. Las ventanas, puertas, accesorios y señales se mantienen por encima de las texturas de fachada. No cambian las dimensiones, anclas, mapas, colisiones ni guardados. Seis pruebas unitarias del nuevo módulo ejecutadas con Node 22: perfiles, límites, unicidad, determinismo, cubiertas, transferencia y entradas inválidas. Integración completa con Phaser y capturas de partida pendientes; CI aún bloqueado. No se publica ni se declara acabada la renovación exterior.

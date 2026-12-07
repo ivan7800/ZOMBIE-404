@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { paintAtlas } from "./atlasLayout.mjs";
+import { facadeDetails, roofDetails, paintSurfaceDetails } from "./architectureArt.mjs";
 import { OUTDOOR_TERRAIN, paintOutdoorTerrain } from "./terrainArt.mjs";
 
 export const PIXEL = 3;
@@ -338,6 +339,7 @@ function building(p: Pixels, kind: string) {
   p.line("#2a2d24", 32, 52, 33 + w, 51 - d);
   p.line("#9b8c6a", 30 - w, 51 - d, 32, 52);
   masonry(p, 32, foot, w, d, h, colors);
+  paintSurfaceDetails(p, facadeDetails(kind, w, d, h, foot, colors));
   opening(
     p,
     34 - w,
@@ -360,10 +362,12 @@ function building(p: Pixels, kind: string) {
   p.box("#7d7158", 25, foot - 1, 5, 2);
   if (["masia", "shelter"].includes(kind)) {
     roof(p, 32, foot - h, w);
+    paintSurfaceDetails(p, roofDetails(kind, w, d, foot - h, rust, true));
     p.box(stone[0], 22, foot - h - 24, 4, 10);
     p.box(stone[2], 21, foot - h - 25, 6, 2);
   } else {
     p.slab(32, foot - h, w + 2, d + 1, 3, kind === "radio" ? rust : colors);
+    paintSurfaceDetails(p, roofDetails(kind, w, d, foot - h, kind === "radio" ? rust : colors, false));
     p.line(signal, 33, foot - h - 1, 31 + w, foot - d - h);
   }
   switch (kind) {
