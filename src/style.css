@@ -260,6 +260,11 @@ h1 span {
   width: 90px;
   accent-color: var(--accent);
 }
+.audio-mix { flex-basis:100%; min-width:0; }
+.audio-mix summary { cursor:pointer; color:var(--accent); min-height:32px; display:flex; align-items:center; }
+.audio-mix-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; padding:6px 0; }
+.audio-mix-grid label { justify-content:space-between; min-height:32px; }
+.audio-mix-grid input { width:min(90px,50%); }
 dialog {
   width: min(615px, 94vw);
   max-height: 88dvh;

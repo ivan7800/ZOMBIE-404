@@ -103,6 +103,17 @@ try {
   await send("Page.bringToFront");
   await send("Emulation.setFocusEmulationEnabled",{enabled:true});
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  // Observe actual Web Audio source starts in this QA browser only; never instrument production code.
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:`(()=>{
+    const p=globalThis.AudioBufferSourceNode?.prototype;if(!p)return;
+    const start=p.start;window.__qaVoiceStarts=0;window.__qaVoiceActive=0;
+    p.start=function(...args){const result=start.apply(this,args);
+      if(this.buffer?.sampleRate===22050&&this.buffer.duration<2.6){
+        const samples=this.buffer.getChannelData(0);
+        if(samples.some(v=>Math.abs(v)>.1)){window.__qaVoiceStarts++;window.__qaVoiceActive++;this.addEventListener("ended",()=>window.__qaVoiceActive--,{once:true});}
+      }return result;
+    };
+  })()`});
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
@@ -165,9 +176,12 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#place').textContent.toLowerCase().includes('taller')"),"interior rendered");
   await sleep(350);
   await capture("03-taller");
+  // Exercise independent audio levels and their persistence without requiring speakers.
   // Exercise visual settings live while the pause menu is open.
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"visual settings pause");
+  await evaluate("(()=>{for(const [id,value] of [['music',23],['ambience',61],['effects',84]]){const e=document.querySelector('#mix-'+id);e.value=String(value);e.dispatchEvent(new Event('input'));}})()");
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('zombie404-mix-v1'))"),{music:.23,ambience:.61,effects:.84});
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='off';e.dispatchEvent(new Event('input'));})()");
   await wait(()=>evaluate("document.querySelector('.scene-lighting').hidden"),"lighting disabled immediately");
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='full';e.dispatchEvent(new Event('input'));const w=document.querySelector('#screen-weather');w.checked=false;w.dispatchEvent(new Event('input'));})()");
@@ -176,6 +190,7 @@ try {
   await evaluate("(()=>{const w=document.querySelector('#screen-weather');w.checked=true;w.dispatchEvent(new Event('input'));const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.time=180;localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
   await wait(ready,"night storm reload");
+  assert.deepEqual(await evaluate("['music','ambience','effects'].map(k=>document.querySelector('#mix-'+k).value)"),["23","61","84"]);
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"night storm");
   await sleep(350);
@@ -264,6 +279,20 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Actual audio source lifecycle on an isolated awake infected fixture; speakers not required.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.time=180;s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.zombies=[{id:'qa-voice-walker',x:27.5,y:18.5,hp:3,alive:true,role:'walker',attackCooldown:30},{id:'qa-voice-runner',x:29.5,y:16.5,hp:3,alive:true,role:'runner',attackCooldown:30}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"voice fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"voice and red eyes night encounter");
+  await sleep(350);
+  await capture("11b-red-eyes-night");
+  await wait(()=>evaluate("window.__qaVoiceStarts>0"),"actual non-silent infected PCM source started",25000);
+  assert.ok(await evaluate("window.__qaVoiceActive<=4"));
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"voice fixture pause");
+  await wait(()=>evaluate("window.__qaVoiceActive===0"),"voice sources stopped on pause");
+  console.log("Web Audio: non-silent infected PCM source started and stopped on pause.");
   // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
   await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");

@@ -9,6 +9,8 @@ import {
   shotTargets,
 } from "../core/arsenal.mjs";
 import { buildActorAtlas, ACTOR_SCALE } from "../art/actorAtlas";
+import {eyeFrame,eyeLevel} from "../art/infectedEyes.mjs";
+import {voiceFamily,voiceSpatial,voiceVariant} from "../core/infectedVoice.mjs";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
 import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
 import { worldArtSpec } from "../art/hdWorldArt.mjs";
@@ -367,6 +369,8 @@ export class GameScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   private blastCd = 0;
   private cries = new WeakMap<Zombie, number>();
+  private nextVoiceAt=0;
+  private voiceCooldown=new WeakMap<Zombie,number>();
   private alertCooldown = new WeakMap<Zombie, number>();
   private heardAt: Position | null = null;
   private attackCd = 0;
@@ -488,6 +492,8 @@ export class GameScene extends Phaser.Scene {
     this.impacts = [];
     this.blastCd = 0;
     this.cries = new WeakMap();
+    this.nextVoiceAt=0;
+    this.voiceCooldown=new WeakMap();
     this.alertCooldown = new WeakMap();
     this.sprinting = false;
     this.moving = false;
@@ -1563,11 +1569,26 @@ export class GameScene extends Phaser.Scene {
     return message;
   }
 
+  private infectedVoices(threats: Zombie[],pos: Position,blocked: Set<string>) {
+    const s=this.state;
+    if(s.time<this.nextVoiceAt)return;
+    this.nextVoiceAt=s.time+1.35;
+    const near=threats.filter(z=>z.alive&&!sleeping(z)&&(this.voiceCooldown.get(z)??0)<=s.time&&distance(z,pos)<8).sort((a,b)=>distance(a,pos)-distance(b,pos))[0];
+    if(!near)return;
+    const range=distance(near,pos),family=voiceFamily(near.role,range);
+    if(!family)return;
+    const spatial=voiceSpatial(range,iso(near.x,near.y).x-iso(pos.x,pos.y).x,!hasLineOfSight(pos,near,blocked),!!s.inside);
+    if(spatial.gain<.025)return;
+    this.voiceCooldown.set(near,s.time+7+voiceVariant(near.id,s.time));
+    this.game.events.emit("infected-voice",family,voiceVariant(near.id,s.time),spatial);
+  }
+
   private updateEnemies(dt: number, blocked: Set<string>) {
     const s = this.state;
     const pos = s.inside ?? s.player;
     const diff = DIFFICULTIES[s.difficulty];
     const threats = this.enemies();
+    this.infectedVoices(threats,pos,blocked);
     const darkness = lightStrength(s.time) < 0.34;
     const lit = this.torch && !s.vehicle.driving && (darkness || !!s.inside);
     const visibility=stealthVisibility({light:lightStrength(s.time),inside:!!s.inside,lit,moving:this.moving,sprint:this.sprinting,driving:s.vehicle.driving,fog:weatherAt(s.time).fog});
@@ -1592,7 +1613,7 @@ export class GameScene extends Phaser.Scene {
           recalc: 0,
         });
       }
-      this.game.events.emit("sound", "scream");
+      this.game.events.emit("infected-voice","shriek",voiceVariant(z.id,s.time),voiceSpatial(distance(z,pos),iso(z.x,z.y).x-iso(pos.x,pos.y).x,false,!!s.inside));
       this.flash("Un chillador ha dado la alarma.", 1800);
       break;
     }
@@ -1942,7 +1963,7 @@ export class GameScene extends Phaser.Scene {
         this.heardAt = { ...pos };
       }
       if (this.moving && s.time - this.lastFootstep > (sprint ? 0.24 : 0.39)) {
-        this.game.events.emit("sound", s.inside ? "step-indoor" : "step");
+        this.game.events.emit("sound", s.inside ? "step-indoor" : this.roads.has(`${Math.floor(pos.x)},${Math.floor(pos.y)}`) ? "step-road" : "step-grass");
         this.lastFootstep = s.time;
       }
     }
@@ -2668,6 +2689,11 @@ export class GameScene extends Phaser.Scene {
     offset: number,
   ) {
     const active = this.state.community.survivors[this.state.community.active];
+    const room=this.state.inside?.siteId, weatherEnabled=this.registry.get("weatherEffects")!==false;
+    const climate=weatherEnabled&&!room?weatherAt(this.state.time):{fog:0,rain:0};
+    const shade=room?interiorLight(room).shade:cinematicLight(this.state.time,weatherEnabled).shade;
+    const lightLevel=this.registry.get("lighting")??"full";
+    const blocked=this.obstacles();
     for (const z of zombies) {
       if (z.alive) continue;
       const at = iso(z.x, z.y);
@@ -2746,12 +2772,11 @@ export class GameScene extends Phaser.Scene {
       if (isPlayer) {
         this.marker(at.x, y + 4, 0xe8c98e);
       }
+      const frame=dormant?12:actorAnimationFrame(back,moving,isPlayer?this.attackPulse>0:(this.enemyAttackPose.get(actor.position as Zombie)??0)>this.state.time,phase);
+      const range=distance(player,actor.position);
+      const eyes=!isPlayer&&range<=8?eyeLevel({visible:hasLineOfSight(player,actor.position,blocked),range,shade,fog:climate.fog,rain:climate.rain,time:this.visualClock,seed:actor.position.x+actor.position.y,reduced:this.reducedMotion,lighting:lightLevel,dormant}):0;
       sprite
-        .setFrame(
-          actor.palette +
-            ":" +
-            (dormant?12:actorAnimationFrame(back, moving, isPlayer?this.attackPulse>0:(this.enemyAttackPose.get(actor.position as Zombie)??0)>this.state.time, phase)),
-        )
+        .setFrame(eyeFrame(actor.palette,frame,eyes))
         .setPosition(Math.round(at.x), Math.round(y))
         .setDepth(this.artDepth(y))
         .setFlipX(flip)

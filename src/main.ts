@@ -53,6 +53,7 @@ const act5 = element<HTMLDialogElement>("act5");
 const fieldEvent = element<HTMLDialogElement>("field-event");
 let pendingFieldEvent = "";
 const volume = element<HTMLInputElement>("volume");
+const mixChannels = ["music", "ambience", "effects"] as const;
 const sound = element<HTMLButtonElement>("soundToggle");
 
 let menu = "title";
@@ -89,7 +90,7 @@ function refreshMenu() {
 function showMenu(message: string, reason: string) {
   touch.clear();
   padHeld.clear();
-  audio.tension(0);
+  audio.setPlaying(false);
   menu = reason;
   subtitle.textContent =
     {
@@ -105,6 +106,7 @@ function showMenu(message: string, reason: string) {
   (continueGame.disabled ? newGame : continueGame).focus();
 }
 function hideMenu() {
+  audio.setPlaying(true);
   menu = "playing";
   overlay.classList.remove("show");
   hud.hidden = false;
@@ -116,7 +118,8 @@ game.events.on("ready-to-play", () => {
   refreshMenu();
 });
 game.events.on("show-overlay", showMenu);
-game.events.on("sound", (name: string) => audio.play(name));
+game.events.on("sound", (name: string, pan=0) => audio.play(name, pan));
+game.events.on("infected-voice",(family:string,variant:number,spatial:{gain:number;pan:number;cutoff:number})=>audio.infectedVoice(family,variant,spatial));
 game.events.on("tension", (level: number) => audio.tension(level));
 let chapterTimer = 0;
 game.events.on("chapter", (title: string, line: string) => {
@@ -181,6 +184,7 @@ function refreshAudio() {
   sound.textContent = audio.isEnabled ? "Sonido activo" : "Sonido silenciado";
   sound.setAttribute("aria-pressed", String(!audio.isEnabled));
   volume.value = String(Math.round(audio.level * 100));
+  for(const channel of mixChannels)element<HTMLInputElement>("mix-"+channel).value=String(Math.round(audio.mixLevel(channel)*100));
 }
 sound.addEventListener("click", () => {
   audio.toggle();
@@ -191,6 +195,7 @@ volume.addEventListener("input", () => {
   audio.setLevel(Number(volume.value) / 100);
   audio.unlock();
 });
+for(const channel of mixChannels){const slider=element<HTMLInputElement>("mix-"+channel);slider.addEventListener("input",()=>{audio.setMixLevel(channel,Number(slider.value)/100);audio.unlock();});}
 refreshAudio();
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(

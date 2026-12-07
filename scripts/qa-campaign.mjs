@@ -59,7 +59,9 @@ function setup(difficulty) {
       .split(" ")
       .map((k) => [k, { isDown: false }]),
   );
-  scene.blocked = generateWorld().blocked;
+  const world = generateWorld();
+  scene.blocked = world.blocked;
+  scene.roads = world.roads;
   scene.input = { keyboard: { resetKeys() {} } };
   scene.registry = { get() {} };
   scene.time = { now: 0 };
