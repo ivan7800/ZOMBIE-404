@@ -155,3 +155,9 @@ Los archivos `docs/V0.*.md` documentan las entregas anteriores. Sus resultados c
 - Dos tipos nuevos con perfiles y sprites propios, despertar persistente y rotación de patrullas.
 - Alertas cercanas de corredores y navegación con altura real del interior.
 - Seis regresiones y prueba Chrome de infectados.
+
+## INFECTED II — The Horde (en desarrollo)
+
+- Rastreador, investigación de última posición, búsqueda local limitada y olvido.
+- Separación de grupos, avance de asaltantes hacia Can Lluc, pasos audibles y sigilo ambiental.
+- Indicador de ruido, seis regresiones y simulación de IA integrada.

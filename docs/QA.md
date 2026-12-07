@@ -141,3 +141,7 @@ Cinco regresiones verifican acceso, migración, enemigos, transacciones sin pér
 ## INFECTED I
 
 Seis regresiones: perfiles, despertar, persistencia, patrullas, alertas y límites rectangulares. Chrome añade una escena de prueba con dormido y reptante, captura y comprobación del estado tras guardar. No sustituye una prueba manual de dificultad ni de rendimiento.
+
+## INFECTED II
+
+Seis regresiones sobre búsqueda limitada, sigilo, separación, rastreador y asedio. Prueba de GameScene sin renderer verifica persecución, última posición conocida, olvido y avance hacia Can Lluc. Chrome comprueba indicador de ruido y estado guardado de infectados. Pendiente equilibrio manual.

@@ -36,3 +36,7 @@ Fábrica y refugio con arte original, cartelería y perfiles de luz; dos campame
 ## INFECTED I
 
 Dos paletas y siluetas originales: dormido (pose tumbada y estado despierto), reptante (perfil bajo y brazos alternos). Mantiene sprites existentes y no añade destellos.
+
+## INFECTED II
+
+Rastreador con paleta y silueta propias, cadencia de búsqueda más lenta e indicador textual de ruido. El movimiento reducido fija la fase de animación.

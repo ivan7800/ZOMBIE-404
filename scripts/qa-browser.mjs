@@ -235,6 +235,7 @@ try {
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"infected encounter");
   await sleep(900);
+  assert.match(await evaluate("document.querySelector('#threatStatus').textContent"),/RUIDO/);
   await capture("11-infectados");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");

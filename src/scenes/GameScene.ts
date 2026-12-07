@@ -23,7 +23,7 @@ import { packResource, depositBackpack } from "../core/logistics.mjs";
 import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
 import { fieldEvents, resolveFieldEvent, fieldEventVisible } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
-import { infectedProfile, sleeping, shouldWake, nearbyAlert } from "../core/infected.mjs";
+import { infectedProfile, sleeping, shouldWake, nearbyAlert, advanceInvestigation, stealthVisibility, movementNoise, noiseLabel, groupSeparation } from "../core/infected.mjs";
 import {
   INTERIOR_W,
   INTERIOR_H,
@@ -196,6 +196,9 @@ type State = {
   };
 };
 type Intent = {
+  phase?: "chase" | "investigate" | "alert" | "search" | "siege";
+  anchor?: Position;
+  searchStep?: number;
   destination: Position;
   until: number;
   recalc: number;
@@ -363,6 +366,7 @@ export class GameScene extends Phaser.Scene {
   private lastHud = -1;
   private actions = new Set<string>();
   private moving = false;
+  private sprinting = false;
   private visualClock = 0;
   private lastFootstep = 0;
   private attackPulse = 0;
@@ -467,6 +471,9 @@ export class GameScene extends Phaser.Scene {
     this.impacts = [];
     this.blastCd = 0;
     this.cries = new WeakMap();
+    this.alertCooldown = new WeakMap();
+    this.sprinting = false;
+    this.moving = false;
     this.staggered = new WeakMap();
     this.heardAt = null;
     this.attackCd =
@@ -564,6 +571,8 @@ export class GameScene extends Phaser.Scene {
     this.game.events.emit("ambience", !!s.inside, lightStrength(s.time) < 0.34, weather.name);
     const climate = document.querySelector("#climate");
     if(climate) climate.textContent = s.inside ? "INTERIOR · REFUGIO DE LA INTEMPERIE" : weather.name.toUpperCase()+" · "+(lightStrength(s.time)<0.34?"NOCHE":"EXTERIOR");
+    const threatStatus=document.querySelector<HTMLElement>("#threatStatus");
+    if(threatStatus){threatStatus.textContent="RUIDO · "+noiseLabel(this.noise);threatStatus.dataset.noise=noiseLabel(this.noise);}
     const p = s.player;
     const position = s.inside ?? p;
     let nearest = 8;
@@ -1492,8 +1501,9 @@ export class GameScene extends Phaser.Scene {
     const diff = DIFFICULTIES[s.difficulty];
     const threats = this.enemies();
     const darkness = lightStrength(s.time) < 0.34;
-    const visibility = s.inside ? 1 : 0.66 + lightStrength(s.time) * 0.4;
     const lit = this.torch && !s.vehicle.driving && (darkness || !!s.inside);
+    const visibility=stealthVisibility({light:lightStrength(s.time),inside:!!s.inside,lit,moving:this.moving,sprint:this.sprinting,driving:s.vehicle.driving,fog:weatherAt(s.time).fog});
+    const width=s.inside?INTERIOR_W:MAP_SIZE,height=s.inside?INTERIOR_H:MAP_SIZE;
     for (const z of threats) {
       if (
         !z.alive ||
@@ -1505,7 +1515,10 @@ export class GameScene extends Phaser.Scene {
       this.cries.set(z, s.time + 12);
       for (const ally of threats) {
         if (!ally.alive || distance(ally, z) >= 16 * diff.hearing) continue;
+        const previous=this.intents.get(ally);
+        if(previous?.phase==="chase"&&previous.until>s.time)continue;
         this.intents.set(ally, {
+          phase:"alert",
           destination: { x: z.x, y: z.y },
           until: s.time + 5,
           recalc: 0,
@@ -1543,21 +1556,25 @@ export class GameScene extends Phaser.Scene {
           if(!nearbyAlert(z,ally,diff.hearing,distance(z,ally)))continue;
           const previous=this.intents.get(ally);
           if(previous&&previous.until>s.time)continue;
-          this.intents.set(ally,{destination:{...pos},until:s.time+3.1,recalc:0});
+          this.intents.set(ally,{phase:"alert",destination:{...pos},until:s.time+3.1,recalc:0});
         }
       }
-      if (
-        stimulus &&
-        (!intent ||
-          distance(intent.destination, stimulus) > 0.6 ||
-          intent.until - s.time < 0.3)
-      ) {
-        intent = {
-          destination: { ...stimulus },
-          until: s.time + profile.memory,
-          recalc: 0,
-        };
-        this.intents.set(z, intent);
+      if(stimulus){
+        const phase=sight?"chase":"investigate";
+        if(!intent||intent.phase!==phase||distance(intent.destination,stimulus)>0.6){
+          intent={phase,destination:{...stimulus},until:s.time+profile.memory,recalc:0};
+          this.intents.set(z,intent);
+        }else{
+          // Refresh memory without invalidating the cached route on every frame.
+          intent.until=s.time+profile.memory;
+          if(sight)intent.destination={...stimulus};
+        }
+      }else{
+        const next=advanceInvestigation(intent,z,s.time,blocked,width,height);
+        intent=next??undefined;
+        if(!intent&&z.siegeDay!==undefined&&!s.inside&&distance(z,BASE)>1.3)
+          intent={phase:"siege",destination:{...BASE},until:s.time+4,recalc:0};
+        if(intent)this.intents.set(z,intent);else this.intents.delete(z);
       }
       if (!s.vehicle.driving && z.role === "brute") {
         let charge = this.chargeAttack.get(z);
@@ -1626,8 +1643,9 @@ export class GameScene extends Phaser.Scene {
           return;
         }
       }
-      if (!intent || intent.until < s.time || d < 0.85) continue;
-      if (!sight && intent.recalc <= s.time) {
+      if (!intent || intent.until < s.time || (sight&&d<0.85)) continue;
+      const direct=sight||hasLineOfSight(z,intent.destination,blocked);
+      if (!direct && intent.recalc <= s.time) {
         intent.waypoint = nextStep(
           z,
           intent.destination,
@@ -1637,21 +1655,25 @@ export class GameScene extends Phaser.Scene {
         );
         intent.recalc = s.time + 0.28;
       }
-      const target = sight ? pos : intent.waypoint;
+      const target = sight ? pos : direct ? intent.destination : intent.waypoint;
       if (!target) continue;
       const gap = distance(z, target);
       if (gap < 0.04) {
         intent.recalc = 0;
         continue;
       }
-      const speed=ZOMBIE_SPEED*diff.speed*profile.speed;
-      const fraction = Math.min(gap, speed * dt) / gap;
-      this.move(
-        z,
-        (target.x - z.x) * fraction,
-        (target.y - z.y) * fraction,
-        blocked,
-      );
+      const speed=ZOMBIE_SPEED*diff.speed*profile.speed*(intent.phase==="search"?.72:1);
+      const fraction=Math.min(gap,speed*dt)/gap;
+      let dx=(target.x-z.x)*fraction,dy=(target.y-z.y)*fraction;
+      // Spread converging enemies slightly without pushing through walls.
+      if(sight&&d>1.45&&threats.length>1){
+        const separation=groupSeparation(z,threats);
+        const sx=dx+separation.x*speed*dt,sy=dy+separation.y*speed*dt;
+        const scale=Math.min(1,speed*dt/(Math.hypot(sx,sy)||1));
+        const point={x:z.x+sx*scale,y:z.y+sy*scale};
+        if(hasLineOfSight(z,point,blocked)){dx=sx*scale;dy=sy*scale;}
+      }
+      this.move(z,dx,dy,blocked);
     }
   }
 
@@ -1751,6 +1773,7 @@ export class GameScene extends Phaser.Scene {
       len > 0 &&
       (this.keys.SHIFT.isDown || touch?.has("sprint") || pad?.has("sprint")) &&
       p.stamina > 8;
+    this.sprinting=!!sprint;
     const energyCap = 100 - survivor.fatigue * 0.45;
     p.stamina = clamp(p.stamina + dt * (sprint ? -19 : 12), 0, energyCap);
     this.moving = false;
@@ -1815,8 +1838,9 @@ export class GameScene extends Phaser.Scene {
         0,
         100,
       );
-      if (sprint && this.noise <= 4.7) {
-        this.noise = 4.7;
+      const footNoise=movementNoise(this.moving,!!sprint,!!s.inside);
+      if (footNoise>0 && this.noise <= footNoise) {
+        this.noise = footNoise;
         this.heardAt = { ...pos };
       }
       if (this.moving && s.time - this.lastFootstep > (sprint ? 0.24 : 0.39)) {
@@ -2585,7 +2609,7 @@ export class GameScene extends Phaser.Scene {
       const moving = isPlayer
         ? this.moving
         : !!actor.intent && actor.intent.until > this.state.time;
-      const phase = Math.floor(this.visualClock * 9 + (isPlayer ? 0 : actor.position.x));
+      const phase = this.reducedMotion?0:Math.floor(this.visualClock * (actor.intent?.phase==="search"?5:9) + (isPlayer ? 0 : actor.position.x));
       const destination = actor.intent?.destination;
       const back = isPlayer
         ? this.back

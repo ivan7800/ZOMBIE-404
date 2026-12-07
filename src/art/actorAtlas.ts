@@ -15,6 +15,7 @@ const palettes = {
   lurker: ["#23363d", "#376470", "#6c9492", "#252d40", "#8da38e"],
   sleeper: ["#3c463d","#66745b","#969a76","#3c3b30","#b3a78a"],
   crawler: ["#473a31","#78604c","#b09a73","#3c322e","#a7a286"],
+  tracker: ["#343f3b","#5c7669","#9cae92","#2b3c36","#b5aa88"],
   brute: ["#393743", "#686572", "#97917d", "#2b272b", "#a2a17f"],
 } as const;
 type Actor = keyof typeof palettes;
@@ -57,7 +58,8 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
   const screecher = id === "screecher",
     lurker = id === "lurker";
   const crawler=id==="crawler",sleeper=id==="sleeper";
-  const infected = brute || runner || walker || screecher || lurker || crawler || sleeper;
+  const tracker=id==="tracker";
+  const infected = brute || runner || walker || screecher || lurker || crawler || sleeper || tracker;
   const back = (frame >= 3 && frame <= 5) || frame === 7 || frame >= 10;
   const attack = frame === 6 || frame === 7;
   const step = attack ? 1 : frame >= 8 ? (frame % 2 ? 1 : -1) : [0, -2, 2][frame % 3];
@@ -138,6 +140,10 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
     if(brute){rect(ink,2,torsoY+4,4,8);rect(cloth,3,torsoY+5,3,5);rect(light,4,torsoY+3,3,2);}
     if(runner){rect(ink,7,torsoY+7,2,5);rect(skin,18,torsoY+6,3,4);}
     if(lurker){rect(dark,5,headY+1,4,5);rect(ink,7,torsoY+3,3,6);}
+  }
+  if(tracker){
+    rect(dark,headX-2,headY,3,7);rect(dark,headX+7,headY,3,7);rect(light,headX-1,headY+1,1,4);rect(light,headX+8,headY+1,1,4);
+    rect(ink,9,torsoY+2,7,3);rect("#a2b59b",10,torsoY+3,4,1);
   }
   if (screecher) {
     rect(ink, headX + 4, headY + 5, 4, 4);
