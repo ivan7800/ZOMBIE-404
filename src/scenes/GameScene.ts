@@ -10,6 +10,8 @@ import {
 } from "../core/arsenal.mjs";
 import { buildActorAtlas } from "../art/actorAtlas";
 import { buildWorldAtlas, PIXEL, WORLD_ATLAS } from "../art/pixelWorld";
+import { buildHDWorldAtlas } from "../art/hdWorldAtlas";
+import { worldArtSpec } from "../art/hdWorldArt.mjs";
 import {
   stepVehicle,
   toggleVehicle,
@@ -399,6 +401,7 @@ export class GameScene extends Phaser.Scene {
     this.roads = world.roads;
     this.actorTexture = buildActorAtlas(this.textures);
     this.worldAtlas = buildWorldAtlas(this.textures);
+    buildHDWorldAtlas(this.textures);
     this.gfx = this.add.graphics();
     this.effects = this.add.graphics().setDepth(1000);
     this.cameras.main.roundPixels = true;
@@ -2050,10 +2053,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private newArt(frame: string, x: number, y: number) {
+    const spec = worldArtSpec(frame, WORLD_ATLAS, PIXEL);
     return this.add
-      .image(x, y, WORLD_ATLAS, frame)
+      .image(x, y, spec.key, frame)
       .setOrigin(0.5, 0.75)
-      .setScale(PIXEL)
+      .setScale(spec.scale)
       .setDepth(this.artDepth(y));
   }
 
@@ -2063,8 +2067,10 @@ export class GameScene extends Phaser.Scene {
       image = this.newArt(frame, x, y);
       this.activeArt.set(id, image);
     }
+    const spec = worldArtSpec(frame, WORLD_ATLAS, PIXEL);
+    if (image.texture.key !== spec.key) image.setTexture(spec.key, frame).setScale(spec.scale);
+    else image.setFrame(frame);
     return image
-      .setFrame(frame)
       .setPosition(Math.round(x), Math.round(y))
       .setDepth(this.artDepth(y))
       .setVisible(true);
