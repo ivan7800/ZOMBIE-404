@@ -134,6 +134,11 @@ try {
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"offline resume");
   // Independent interior render fixture, after validating normal offline recovery.
+  // Resume can expose the HUD before the browser delivers the first active frame.
+  // Wait for the focused document and two animation frames, then use a genuine key.
+  await send("Page.bringToFront");
+  await wait(()=>evaluate("document.hasFocus() && document.visibilityState==='visible'"),"offline focus");
+  await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause for interior fixture");
   await evaluate("(()=>{const key='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(key));s.inside={siteId:'taller',x:4.5,y:5.5};localStorage.setItem(key,JSON.stringify(s));})()");
