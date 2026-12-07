@@ -40,6 +40,8 @@ jobs:
         run: npm run check
       - name: Generate native art QA contact sheets
         run: npm run qa:art
+      - name: Generate original infected voice PCM preview
+        run: npm run qa:voices
       - name: Chrome smoke test (production build and offline)
         run: npm run qa:browser
       - name: Upload visual QA screenshots
@@ -51,6 +53,8 @@ jobs:
             qa-artifacts/*.png
             qa-artifacts/*.svg
             qa-artifacts/hd-atlas-budget.json
+            qa-artifacts/*.wav
+            qa-artifacts/infected-voices-cues.json
           if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main'

@@ -15,7 +15,8 @@
     "qa:campaign": "node scripts/qa-campaign.mjs",
     "desktop:install": "node scripts/desktop-tools.mjs install",
     "qa:browser": "node scripts/qa-browser.mjs",
-    "qa:art": "node scripts/qa-art.mjs"
+    "qa:art": "node scripts/qa-art.mjs",
+    "qa:voices": "node scripts/qa-voices.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.2.8",

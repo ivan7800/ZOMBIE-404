@@ -103,6 +103,17 @@ try {
   await send("Page.bringToFront");
   await send("Emulation.setFocusEmulationEnabled",{enabled:true});
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  // Observe actual Web Audio source starts in this QA browser only; never instrument production code.
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:`(()=>{
+    const p=globalThis.AudioBufferSourceNode?.prototype;if(!p)return;
+    const start=p.start;window.__qaVoiceStarts=0;window.__qaVoiceActive=0;
+    p.start=function(...args){const result=start.apply(this,args);
+      if(this.buffer?.sampleRate===22050&&this.buffer.duration<2.6){
+        const samples=this.buffer.getChannelData(0);
+        if(samples.some(v=>Math.abs(v)>.1)){window.__qaVoiceStarts++;window.__qaVoiceActive++;this.addEventListener("ended",()=>window.__qaVoiceActive--,{once:true});}
+      }return result;
+    };
+  })()`});
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
@@ -268,6 +279,18 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Actual audio source lifecycle on an isolated awake infected fixture; speakers not required.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.time=180;s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.zombies=[{id:'qa-voice-walker',x:27.5,y:18.5,hp:3,alive:true,role:'walker',attackCooldown:30},{id:'qa-voice-runner',x:29.5,y:16.5,hp:3,alive:true,role:'runner',attackCooldown:30}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"voice fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"voice encounter");
+  await wait(()=>evaluate("window.__qaVoiceStarts>0"),"actual non-silent infected PCM source started",25000);
+  assert.ok(await evaluate("window.__qaVoiceActive<=4"));
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"voice fixture pause");
+  await wait(()=>evaluate("window.__qaVoiceActive===0"),"voice sources stopped on pause");
+  console.log("Web Audio: non-silent infected PCM source started and stopped on pause.");
   // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
   await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
