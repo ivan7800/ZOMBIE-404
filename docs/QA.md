@@ -137,3 +137,7 @@ Cuatro regresiones de accesibilidad de nuevos puntos, patrullas, recompensa úni
 ## No Man's Land
 
 Cinco regresiones verifican acceso, migración, enemigos, transacciones sin pérdida y persistencia. Chrome añade entrada/salida de fábrica y refugio y una donación a Elisenda desde el diálogo real con guardado de prueba. El equilibrio manual y FPS quedan pendientes.
+
+## INFECTED I
+
+Seis regresiones: perfiles, despertar, persistencia, patrullas, alertas y límites rectangulares. Chrome añade una escena de prueba con dormido y reptante, captura y comprobación del estado tras guardar. No sustituye una prueba manual de dificultad ni de rendimiento.

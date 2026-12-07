@@ -23,6 +23,7 @@ import { packResource, depositBackpack } from "../core/logistics.mjs";
 import { beamEdge, lightStrength, cinematicLight, weatherAt, interiorLight, shadowProfile, weatherBudget } from "../core/atmosphere.mjs";
 import { fieldEvents, resolveFieldEvent, fieldEventVisible } from "../core/fieldEvents.mjs";
 import { SceneLighting } from "../art/sceneLighting";
+import { infectedProfile, sleeping, shouldWake, nearbyAlert } from "../core/infected.mjs";
 import {
   INTERIOR_W,
   INTERIOR_H,
@@ -106,6 +107,7 @@ type Zombie = Position & {
   alive: boolean;
   attackCooldown: number;
   role: string;
+  awake?: boolean;
   siegeDay?: number;
   resolved?: boolean;
 };
@@ -348,6 +350,7 @@ export class GameScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   private blastCd = 0;
   private cries = new WeakMap<Zombie, number>();
+  private alertCooldown = new WeakMap<Zombie, number>();
   private heardAt: Position | null = null;
   private attackCd = 0;
   private aim: Position | null = null;
@@ -688,6 +691,7 @@ export class GameScene extends Phaser.Scene {
 
   private damageEnemy(target: Zombie, damage: number, stun: number) {
     target.hp = Math.max(0, target.hp - damage);
+    if(target.role==="sleeper")target.awake=true;
     this.impact(target, "blood");
     if (target.hp > 0) {
       target.attackCooldown = Math.max(target.attackCooldown, stun);
@@ -1516,15 +1520,32 @@ export class GameScene extends Phaser.Scene {
       z.attackCooldown = Math.max(0, z.attackCooldown - dt);
       if ((this.staggered.get(z) ?? 0) > s.time) continue;
       const d = distance(z, pos);
+      const profile=infectedProfile(z.role,d);
       const sight =
         d <
           diff.sight * visibility +
-            (z.role === "lurker" ? 1 : 0) +
+            profile.sight +
             (lit ? 0.85 : 0) && hasLineOfSight(z, pos, blocked);
       const heard =
-        this.heardAt && distance(z, this.heardAt) < this.noise * diff.hearing;
-      const stimulus = sight ? pos : heard ? this.heardAt : null;
+        this.heardAt && distance(z, this.heardAt) < this.noise * diff.hearing * profile.hearing;
       let intent = this.intents.get(z);
+      if(sleeping(z)){
+        if(!shouldWake(z,{distance:d,visible:sight,heard:!!heard,alerted:!!intent&&intent.until>s.time}))continue;
+        z.awake=true;
+        z.attackCooldown=Math.max(z.attackCooldown,0.65);
+        this.flash("Un infectado dormido se ha levantado.",1600);
+      }
+      const stimulus = sight ? pos : heard ? this.heardAt : null;
+      // A runner that sees the player draws nearby infected toward its last known position.
+      if(z.role==="runner" && sight && (this.alertCooldown.get(z)??0)<=s.time){
+        this.alertCooldown.set(z,s.time+7);
+        for(const ally of threats){
+          if(!nearbyAlert(z,ally,diff.hearing,distance(z,ally)))continue;
+          const previous=this.intents.get(ally);
+          if(previous&&previous.until>s.time)continue;
+          this.intents.set(ally,{destination:{...pos},until:s.time+3.1,recalc:0});
+        }
+      }
       if (
         stimulus &&
         (!intent ||
@@ -1533,7 +1554,7 @@ export class GameScene extends Phaser.Scene {
       ) {
         intent = {
           destination: { ...stimulus },
-          until: s.time + 2.8,
+          until: s.time + profile.memory,
           recalc: 0,
         };
         this.intents.set(z, intent);
@@ -1585,9 +1606,9 @@ export class GameScene extends Phaser.Scene {
         }
         const result = applyInjury(
           s,
-          diff.damage + (z.role === "brute" ? 5 : 0),
+          Math.max(1,diff.damage + profile.damage),
         );
-        z.attackCooldown = z.role === "runner" ? 0.9 : 1.45;
+        z.attackCooldown = profile.cooldown;
         this.biteCd = 0.75;
         this.hurtPulse = 0.4;
         this.game.events.emit("sound", "bite");
@@ -1612,6 +1633,7 @@ export class GameScene extends Phaser.Scene {
           intent.destination,
           blocked,
           s.inside ? INTERIOR_W : MAP_SIZE,
+          s.inside ? INTERIOR_H : MAP_SIZE,
         );
         intent.recalc = s.time + 0.28;
       }
@@ -1622,18 +1644,7 @@ export class GameScene extends Phaser.Scene {
         intent.recalc = 0;
         continue;
       }
-      const speed =
-        ZOMBIE_SPEED *
-        diff.speed *
-        (z.role === "runner"
-          ? 1.55
-          : z.role === "brute"
-            ? 0.78
-            : z.role === "lurker"
-              ? d < 2.8
-                ? 1.9
-                : 0.64
-              : 1);
+      const speed=ZOMBIE_SPEED*diff.speed*profile.speed;
       const fraction = Math.min(gap, speed * dt) / gap;
       this.move(
         z,
@@ -2570,6 +2581,7 @@ export class GameScene extends Phaser.Scene {
         this.effects.fillRect(Math.round(at.x) - 1, Math.round(y) - 65, 3, 4);
         this.effects.fillRect(Math.round(at.x) - 1, Math.round(y) - 59, 3, 2);
       }
+      const dormant=!isPlayer&&sleeping(actor.position as Zombie);
       const moving = isPlayer
         ? this.moving
         : !!actor.intent && actor.intent.until > this.state.time;
@@ -2591,7 +2603,7 @@ export class GameScene extends Phaser.Scene {
         this.sprites.set(actor.key, sprite);
       }
       const shadow=shadowProfile(this.state.time,!!this.state.inside);
-      const bulk=actor.palette==="brute"?1.35:actor.palette==="lurker"?0.90:1;
+      const bulk=actor.palette==="brute"?1.35:actor.palette==="lurker"||actor.palette==="crawler"?0.90:1;
       if(this.registry.get("lighting")!=="off"){
         g.fillStyle(0x08100e,shadow.alpha);
         g.fillEllipse(Math.round(at.x+shadow.dx),Math.round(y+shadow.dy),31*bulk,10*bulk);
@@ -2605,7 +2617,7 @@ export class GameScene extends Phaser.Scene {
         .setFrame(
           actor.palette +
             ":" +
-            actorAnimationFrame(back, moving, isPlayer && this.attackPulse > 0, phase),
+            (dormant?12:actorAnimationFrame(back, moving, isPlayer && this.attackPulse > 0, phase)),
         )
         .setPosition(Math.round(at.x), Math.round(y))
         .setDepth(this.artDepth(y))

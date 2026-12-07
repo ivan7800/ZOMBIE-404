@@ -226,6 +226,20 @@ try {
   await capture("10-superviviente");
   await click("field-event-quiet");
   await wait(()=>evaluate("(()=>{const s=JSON.parse(localStorage.getItem('zombie404-save-v2'));return s.fieldEvents.includes('elisenda') && s.community.morale===56 && s.community.survivors[s.community.active].inventory.items.bandage===0})()"),"donation persisted");
+  // A sleeper at close range wakes, and the changed role state survives the save.
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause infected fixture");
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;s.zombies=[{id:'qa-sleeper',x:31.5,y:18.5,hp:3,alive:true,role:'sleeper',awake:false,attackCooldown:0},{id:'qa-crawler',x:32.5,y:20.5,hp:3,alive:true,role:'crawler',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"infected fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"infected encounter");
+  await sleep(900);
+  await capture("11-infectados");
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } finally {

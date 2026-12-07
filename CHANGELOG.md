@@ -149,3 +149,9 @@
 - Se incluyeron guardados v2 con recuperación, compilación estática con PWA offline, fuentes locales, servidor de juego local y un lockfile reproducible.
 
 Los archivos `docs/V0.*.md` documentan las entregas anteriores. Sus resultados corresponden a sus respectivas versiones.
+
+## INFECTED I — Evolution (en desarrollo)
+
+- Dos tipos nuevos con perfiles y sprites propios, despertar persistente y rotación de patrullas.
+- Alertas cercanas de corredores y navegación con altura real del interior.
+- Seis regresiones y prueba Chrome de infectados.

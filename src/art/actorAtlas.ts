@@ -2,7 +2,7 @@ import Phaser from "phaser";
 
 const width = 24;
 const height = 32;
-const frames = 12;
+const frames = 13;
 const palettes = {
   aina: ["#264747", "#4f8882", "#a9c2a6", "#583e33", "#d0a284"],
   pau: ["#553d2d", "#9d6a41", "#d4ad68", "#3a3129", "#c29a77"],
@@ -13,6 +13,8 @@ const palettes = {
   runner: ["#57362f", "#955241", "#c47855", "#442e2c", "#a79371"],
   screecher: ["#483037", "#865667", "#c5928e", "#502a33", "#cab58a"],
   lurker: ["#23363d", "#376470", "#6c9492", "#252d40", "#8da38e"],
+  sleeper: ["#3c463d","#66745b","#969a76","#3c3b30","#b3a78a"],
+  crawler: ["#473a31","#78604c","#b09a73","#3c322e","#a7a286"],
   brute: ["#393743", "#686572", "#97917d", "#2b272b", "#a2a17f"],
 } as const;
 type Actor = keyof typeof palettes;
@@ -54,7 +56,8 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
     walker = id === "walker";
   const screecher = id === "screecher",
     lurker = id === "lurker";
-  const infected = brute || runner || walker || screecher || lurker;
+  const crawler=id==="crawler",sleeper=id==="sleeper";
+  const infected = brute || runner || walker || screecher || lurker || crawler || sleeper;
   const back = (frame >= 3 && frame <= 5) || frame === 7 || frame >= 10;
   const attack = frame === 6 || frame === 7;
   const step = attack ? 1 : frame >= 8 ? (frame % 2 ? 1 : -1) : [0, -2, 2][frame % 3];
@@ -68,6 +71,14 @@ function paintActor(ctx: CanvasRenderingContext2D, id: Actor, frame: number) {
     ctx.fillRect(x, y, w, h);
   };
 
+  if(crawler||(sleeper&&frame===12)){
+    // Low silhouette; crawling arms alternate, sleeping pose stays motionless.
+    const offset=crawler&&frame!==12?step:0;
+    rect(ink,2,23,20,6);rect(dark,3,24,8,4);rect(cloth,9,21,8,7);rect(light,10,21,6,2);
+    rect(hair,17,20,5,6);rect(skin,18,22,5,4);rect(ink,21,23,2,1);
+    rect(dark,12,26,6,3);rect(skin,17+offset,28,5,2);rect(cloth,3-offset,27,6,3);
+    if(crawler)rect(blood,6,25,4,2);return;
+  }
   for (const side of [-1, 1]) {
     const x = side === -1 ? 7 : 13;
     const foot = x + side * step;

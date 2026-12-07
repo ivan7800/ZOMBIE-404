@@ -77,15 +77,16 @@ export function hasLineOfSight(a, b, blocked) {
   }
   return true;
 }
-export function nextStep(start, target, blocked, size = MAP_SIZE) {
+export function nextStep(start, target, blocked, size = MAP_SIZE, height = size) {
   const s = [Math.floor(start.x), Math.floor(start.y)],
     t = [Math.floor(target.x), Math.floor(target.y)];
   const key = (x, y) => `${x},${y}`;
+  if (![...s,...t].every(Number.isFinite) || [s,t].some(([x,y])=>x<0||y<0||x>=size||y>=height||blocked.has(key(x,y))))return null;
   const queue = [s],
     seen = new Set([key(...s)]),
     parent = new Map();
   let found = false;
-  for (let i = 0; i < queue.length && i < size * size; i++) {
+  for (let i = 0; i < queue.length && i < size * height; i++) {
     const [x, y] = queue[i];
     if (x === t[0] && y === t[1]) {
       found = true;
@@ -104,7 +105,7 @@ export function nextStep(start, target, blocked, size = MAP_SIZE) {
         nx < 0 ||
         ny < 0 ||
         nx >= size ||
-        ny >= size ||
+        ny >= height ||
         blocked.has(k) ||
         seen.has(k)
       )

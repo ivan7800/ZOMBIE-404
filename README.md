@@ -129,3 +129,7 @@ Tres interiores opcionales adicionales: casa de Els Til·lers, Can Roure y galer
 ### THE VALLEY III (candidata)
 
 Fábrica de les Comes (tres infectados y suministros industriales) y refugio secreto de Font Seca (sin infectados iniciales, botín limitado, no es una nueva base). Elisenda y Miquel ofrecen intercambios de una sola vez; la ayuda a Elisenda aumenta la moral. Los costes salen de la mochila y los intercambios fallidos no gastan recursos. No son reclutables en esta fase. Se mantienen los cinco actos y el formato v2.
+
+### INFECTED I — Evolution (candidata)
+
+Siete roles: caminante, corredor, bruto, chillador, acechador, dormido y reptante. Los dormidos despiertan por proximidad visible, ruido, daño o alarma; no vuelven a dormir al cargar. Los reptantes son lentos, sensibles al ruido y de silueta baja. Los corredores alertan a aliados cercanos cuando ven al jugador, sin propagación recursiva. Nuevas apariciones en partidas nuevas y patrullas remotas; no se sustituyen los enemigos existentes de partidas antiguas. Navegación rectangular corregida.
