@@ -1,4 +1,5 @@
 import { prepareFieldEvents } from "./fieldEvents.mjs";
+import { normalizeRole, remotePatrolRole } from "./infected.mjs";
 import { prepareArsenal } from "./arsenal.mjs";
 import {
   BASE,
@@ -292,9 +293,8 @@ function cleanEnemies(enemies, width, height, blocked) {
       hp: z.alive === false ? 0 : int(z.hp, 1, 8, 3),
       alive: z.alive !== false,
       attackCooldown: clampNumber(z.attackCooldown, 0, 4),
-      role: ["runner", "brute", "screecher", "lurker"].includes(z.role)
-        ? z.role
-        : "walker",
+      role: normalizeRole(z.role),
+      awake: z.awake === true,
     }));
 }
 
@@ -423,7 +423,7 @@ export function advanceCommunity(state) {
       !validPosition(pos.x, pos.y, blocked)
     )
       continue;
-    const role =
+    const role = remotePatrolRole(index,c.day) ?? (
       c.day % 3 === 0 && index === 0
         ? "brute"
         : index === 2
@@ -432,7 +432,7 @@ export function advanceCommunity(state) {
             ? "lurker"
             : index % 3 === 0
               ? "runner"
-              : "walker";
+              : "walker");
     spawned++;
     const enemy = {
       ...pos,
