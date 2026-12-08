@@ -40,6 +40,8 @@ jobs:
         run: npm run check
       - name: Generate native art QA contact sheets
         run: npm run qa:art
+      - name: Generate original infected voice PCM preview
+        run: npm run qa:voices
       - name: Chrome smoke test (production build and offline)
         run: npm run qa:browser
       - name: Upload visual QA screenshots
@@ -51,6 +53,8 @@ jobs:
             qa-artifacts/*.png
             qa-artifacts/*.svg
             qa-artifacts/hd-atlas-budget.json
+            qa-artifacts/*.wav
+            qa-artifacts/infected-voices-cues.json
           if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main'
@@ -75,3 +79,25 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  prerelease:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Publish the portable Gameplay Reborn candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$version" != "0.20.0-rc.1" ]]; then exit 0; fi
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          prefix="ZOMBIE-404-$tag"
+          git archive --format=zip --prefix="$prefix/" --output="$prefix.zip" "$GITHUB_SHA"
+          sha256sum "$prefix.zip" > "$prefix.sha256"
+          gh release create "$tag" "$prefix.zip" "$prefix.sha256" --target "$GITHUB_SHA" --prerelease --title "ZOMBIE-404 · Gameplay Reborn $tag" --notes "Candidata jugable para navegador, Windows y Linux con Node.js 22 o superior. Incluye el build portátil, el código, los lanzadores y el registro de pruebas en docs/GAMEPLAY-REBORN-ROADMAP.md."

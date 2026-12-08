@@ -1,3 +1,4 @@
+import {prepareRequests} from "./requests.mjs";
 import { prepareFieldEvents } from "./fieldEvents.mjs";
 import {ensurePeople} from "./people.mjs";
 import {ensureSocial} from "./social.mjs";
@@ -107,6 +108,7 @@ export function newRun(mode, difficulty) {
 }
 
 export function prepareRun(state) {
+  state.requests=prepareRequests(state.requests);
   const legacy = state.version === 1;
   const c = validCommunity(state.community) ? state.community : newCommunity();
   if (

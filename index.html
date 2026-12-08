@@ -27,7 +27,10 @@
           <div id="eliteStatus" hidden aria-label="Estado del enemigo especial"></div>
           <div id="roomSign" hidden></div>
           <div id="objective"></div>
+          <div id="bearing"></div>
+          <div id="lesson" hidden></div>
         </div>
+        <canvas id="miniMap" width="136" height="136" aria-label="Minimapa del valle"></canvas>
         <div class="vitals">
           <div id="stats"></div>
           <div id="arsenal"></div>
@@ -45,6 +48,7 @@
           <button data-action="lamp" type="button" aria-pressed="true">
             Linterna <kbd>L</kbd>
           </button>
+          <button data-action="help" type="button">¿Qué hago?</button>
           <button data-action="pause" type="button">
             Pausa <kbd>Esc</kbd>
           </button>
@@ -83,7 +87,7 @@
       <div id="overlay" class="show">
         <section class="panel" aria-labelledby="game-title">
           <div class="eyebrow">VALLÈS ORIENTAL / NOVIEMBRE DE 1998</div>
-          <div class="edition-stamp" aria-label="Edición en desarrollo">ARCHIVO 404 <span>· TIERRA MUERTA REBORN</span></div>
+          <div class="edition-stamp" aria-label="Edición en desarrollo">GAMEPLAY REBORN <span>· 0.20.0-RC.1</span></div>
           <h1 id="game-title">ZOMBIE<span>–404</span></h1>
           <div class="subtitle" id="game-subtitle">TIERRA MUERTA</div>
           <p id="intro">
@@ -120,6 +124,26 @@
               Continuar
             </button>
           </div>
+          <details class="display-settings" id="gameplay-options">
+            <summary>Jugabilidad y orientación</summary>
+            <div class="display-grid">
+              <label>Texto <input type="range" min="100" max="140" step="5" value="100" data-pref="textScale"></label>
+              <label><input type="checkbox" data-pref="highContrast"> Alto contraste</label>
+              <label><input type="checkbox" data-pref="toggleSprint"> Pulsar para alternar carrera</label>
+              <label>Zoom <input type="range" min="0.75" max="1.5" step="0.05" value="1" data-pref="cameraZoom"></label>
+              <label>Seguimiento de cámara <input type="range" min="5" max="24" value="12" data-pref="cameraRate"></label>
+              <label>Zona muerta <input type="range" min="0.1" max="0.45" step="0.05" value="0.2" data-pref="stickZone"></label>
+              <label><input type="checkbox" checked data-pref="routeVisible"> Rastro de orientación</label>
+              <label><input type="checkbox" checked data-pref="miniVisible"> Minimapa</label>
+              <label><input type="checkbox" checked data-pref="tutorial"> Tutorial contextual</label>
+              <label><input type="checkbox" checked data-pref="aimAssist"> Asistencia al apuntar</label>
+              <label><input type="checkbox" checked data-pref="flashes"> Destellos de combate</label>
+              <label><input type="checkbox" data-pref="rumble"> Vibración de impactos</label>
+              <label>Tamaño de retícula <input type="range" min="5" max="18" value="9" data-pref="aimSize"></label>
+              <label>Retícula <select data-pref="aimColor"><option value="ivory">Marfil</option><option value="amber">Ámbar</option><option value="cyan">Cian</option></select></label>
+            </div>
+          </details>
+          <details class="display-settings"><summary>Reasignar teclado</summary><div id="bindings" class="display-grid"></div></details>
           <details class="display-settings gamepad-settings">
             <summary>Controles de mando</summary>
             <p>Stick izquierdo / cruceta: movimiento · A: usar · B: coche · X: recargar · Y: arma · LB: correr · RB: golpear · LT: carga · RT: disparo asistido · L3: vendar · R3: linterna · View: cuaderno · Menu: pausa.</p>
@@ -195,10 +219,32 @@
               >Volumen
               <input id="volume" type="range" min="0" max="100" value="65"
             /></label>
+            <details class="audio-mix"><summary>Mezcla de sonido</summary>
+              <div class="audio-mix-grid">
+                <label for="mix-music">Música <input id="mix-music" type="range" min="0" max="100" value="45" /></label>
+                <label for="mix-ambience">Ambiente <input id="mix-ambience" type="range" min="0" max="100" value="80" /></label>
+                <label for="mix-infected">Infectados <input id="mix-infected" type="range" min="0" max="100" value="100" /></label>
+                <label for="mix-ui">Interfaz <input id="mix-ui" type="range" min="0" max="100" value="65" /></label>
+                <label for="mix-effects">Efectos <input id="mix-effects" type="range" min="0" max="100" value="100" /></label>
+              </div>
+            </details>
           </div>
         </section>
       </div>
 
+      <dialog id="request-choice" aria-labelledby="request-title">
+        <h2 id="request-title">Parte de campo</h2><p id="request-detail"></p>
+        <button id="request-first"></button><button id="request-second" class="secondary"></button><button data-close class="secondary">Decidir después</button>
+      </dialog>
+      <dialog id="briefing" aria-labelledby="briefing-title">
+        <p>CAN LLUC · OTOÑO DE 1998</p>
+        <h2 id="briefing-title">El silencio de Can Lluc</h2>
+        <p>Pau gira el dial. Entre dos golpes de estática oyes a alguien contar hasta tres. Es la señal que Joan, el guarda, usa para que su hija lo reconozca.</p>
+        <p>«Anoche salió a buscarla. Si traes el transmisor de la gasolinera, podremos contestarle. Queda una venda en la mesa. ¿La llevas tú o la guardo para cuando vuelvan?»</p>
+        <button id="brief-carry">Llevar una venda de la enfermería</button>
+        <button id="brief-leave" class="secondary">Reservarla para Joan · mejorar la moral</button>
+        <button data-close class="secondary">Decidir después</button>
+      </dialog>
       <dialog id="field-event" aria-labelledby="field-event-title">
         <header><h2 id="field-event-title"></h2></header>
         <p id="field-event-detail"></p>
@@ -222,18 +268,22 @@
           <button data-tab="base" type="button">Refugio</button>
           <button data-tab="vehicle" type="button">Coche</button>
           <button data-tab="map" type="button">Mapa</button>
+          <button data-tab="requests" type="button">Encargos</button>
           <button data-tab="journal" type="button">Diario</button>
         </nav>
         <p id="notebookSummary"></p>
         <div id="notebookMeters" hidden></div>
         <p id="notebookNotice" role="status"></p>
-        <canvas
+        <div id="mapTools" hidden><label>Zoom <select id="mapZoom"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+          <label>Mostrar <select id="mapLayer"><option value="all">Todos los símbolos</option><option value="sites">Localizaciones</option><option value="route">Ruta</option></select></label>
+          <small>Toca el mapa para marcar un destino. Al ampliar, desplázate por el plano.</small></div>
+        <div id="mapScroll" tabindex="0" aria-label="Plano desplazable" hidden><canvas
           id="fieldMap"
           width="364"
           height="364"
           aria-label="Mapa del valle"
           hidden
-        ></canvas>
+        ></canvas></div>
         <ul id="notebookRows"></ul>
       </dialog>
       <dialog id="act3" aria-labelledby="act3-title">

@@ -77,7 +77,7 @@ export function hasLineOfSight(a, b, blocked) {
   }
   return true;
 }
-export function nextStep(start, target, blocked, size = MAP_SIZE, height = size) {
+function searchGrid(start, target, blocked, size, height, full) {
   const s = [Math.floor(start.x), Math.floor(start.y)],
     t = [Math.floor(target.x), Math.floor(target.y)];
   const key = (x, y) => `${x},${y}`;
@@ -116,12 +116,22 @@ export function nextStep(start, target, blocked, size = MAP_SIZE, height = size)
     }
   }
   if (!found) return null;
-  let cursor = key(...t),
-    prev = parent.get(cursor);
-  while (prev && prev !== key(...s)) {
-    cursor = prev;
-    prev = parent.get(cursor);
+  let cursor = key(...t);
+  const route = [];
+  while (true) {
+    const [x,y] = cursor.split(",").map(Number);
+    const step = {x:x+0.5,y:y+0.5};
+    const previous = parent.get(cursor);
+    if (full) route.push(step);
+    if (!previous || (!full && previous === key(...s))) return full ? route.reverse() : step;
+    cursor = previous;
   }
-  const [x, y] = cursor.split(",").map(Number);
-  return { x: x + 0.5, y: y + 0.5 };
+}
+export function nextStep(start,target,blocked,size=MAP_SIZE,height=size) {
+  const result = searchGrid(start,target,blocked,size,height,false);
+  return Array.isArray(result) ? null : result;
+}
+export function gridRoute(start,target,blocked,size=MAP_SIZE,height=size) {
+  const result = searchGrid(start,target,blocked,size,height,true);
+  return Array.isArray(result) ? result : null;
 }

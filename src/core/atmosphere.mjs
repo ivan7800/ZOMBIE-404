@@ -17,6 +17,9 @@ export const PALETTES = Object.freeze({
   evacuacion: Object.freeze({floor:0x4c4944,alternate:0x3b3e3a,wall:0x77766c,fixture:0x686c64,accent:0xd88969})
 });
 export const SOUND_EVENTS = Object.freeze({
+ ui:Object.freeze({wave:"sine",start:425,end:330,duration:.06,volume:.035}),
+ horn:Object.freeze({wave:'sawtooth',start:175,end:169,duration:.36,volume:.085}),
+ radio:Object.freeze({wave:'triangle',start:680,end:890,duration:.12,volume:.035}),
  shot:Object.freeze({wave:'sawtooth',start:180,end:48,duration:.14,volume:.16}),
  shotgun:Object.freeze({wave:'triangle',start:132,end:34,duration:.24,volume:.22}),
  carbine:Object.freeze({wave:'square',start:235,end:67,duration:.13,volume:.13}),
@@ -87,6 +90,14 @@ export function cinematicLight(seconds, enabled=true) {
   const w=enabled?weatherAt(seconds):{fog:0,cloud:0};
   return {...base,shade:Math.min(0.7,base.shade+w.cloud*0.09),haze:Math.min(0.26,base.haze+w.fog*0.11)};
 }
+// Display-only grading. Never modify lightStrength(), stealth or the simulation clock.
+export function nightPresentation(base,time,inside=false){
+ const t=Number.isFinite(time)?time:102;
+ const dark=inside?0:Math.max(0,Math.min(1,(.54-lightStrength(t))/.38));
+ const shade=Math.max(0,Math.min(.62,base.shade-dark*.095));
+ return {...base,shade,vignette:inside?.055:.035+dark*.07,lampPower:.16+dark*.66,playerFill:.48+dark*.12};
+}
+
 const ROOM_LIGHTS=Object.freeze({
   fabrica:{tint:"#202c2e",shade:0.54,haze:0.06,color:"#b9c9b8",accent:"#d7a367",power:0.58},
   refugio_oculto:{tint:"#312b20",shade:0.32,haze:0.025,color:"#edce95",accent:"#afc5a4",power:0.72},

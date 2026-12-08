@@ -1,6 +1,17 @@
 # ZOMBIE-404 · Tierra Muerta
 
-**Versión 0.19.0 · Luces en la niebla**. Supervivencia isométrica en un valle ficticio del Vallès Oriental, otoño de 1998.
+**Gameplay Reborn · v0.20.0-rc.1**. Supervivencia isométrica en un valle ficticio del Vallès Oriental, otoño de 1998.
+
+## Los primeros minutos
+
+1. Elige **Campaña** y **Historia** para conocer el valle. En Can Lluc, acércate a Pau y pulsa **E**. La decisión sobre la venda queda guardada.
+2. Sigue los rombos hasta la gasolinera. La flecha indica el próximo giro. Junto al transmisor, pulsa **E**. El objetivo cambia al combustible del taller.
+3. Pulsa **Tab** para consultar el cuaderno. En **Mapa** puedes ampliar la vista, poner una marca y recuperar la ruta principal. En **Encargos** puedes seguir una historia opcional y volver a ella después de consultar el mapa.
+4. Si pierdes el hilo, abre **¿Qué hago?**. El diario muestra el siguiente paso y permite repetir las instrucciones. **Esc** abre la pausa.
+
+En **Jugabilidad y orientación** puedes ajustar la cámara, la retícula, el texto y el contraste, desactivar los rombos y el tutorial, o alternar la carrera con una pulsación. El menú permite reasignar teclas y ajustar la zona muerta del mando. El mezclador separa interfaz y voces de infectados. La guía de mandos está también en el menú.
+
+[Registro de esta candidata, capturas y pruebas](docs/GAMEPLAY-REBORN-ROADMAP.md)
 
 La historia de **Los últimos días** empieza en la masía de Can Lluc. Los actos I–III siguen una señal, conectan a la comunidad con otros supervivientes y descubren el origen de las mutaciones. En el IV, una decisión de evacuación define quién recibe ayuda primero. En el V, el grupo decide si alertar al exterior o aislar el valle. Los finales dependen de tus alianzas, decisiones y supervivientes aún con vida. También puedes empezar en **Supervivencia libre**.
 

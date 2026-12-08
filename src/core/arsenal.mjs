@@ -77,7 +77,7 @@ export function prepareArsenal(state) {
   };
 }
 
-export function shotTargets(origin, enemies, blocked, id, aim) {
+export function shotTargets(origin, enemies, blocked, id, aim, assist = true) {
   const weapon = WEAPONS[id];
   const candidates = enemies.filter(
     (enemy) =>
@@ -94,7 +94,7 @@ export function shotTargets(origin, enemies, blocked, id, aim) {
     );
   };
   const primary = candidates
-    .filter((enemy) => !aim || alignment(enemy, aim) >= 0.88)
+    .filter((enemy) => !aim || alignment(enemy, aim) >= (assist ? 0.88 : 0.997))
     .sort(
       (a, b) =>
         (aim ? alignment(b, aim) - alignment(a, aim) : 0) ||

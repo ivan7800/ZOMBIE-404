@@ -103,6 +103,17 @@ try {
   await send("Page.bringToFront");
   await send("Emulation.setFocusEmulationEnabled",{enabled:true});
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  // Observe actual Web Audio source starts in this QA browser only; never instrument production code.
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:`(()=>{
+    const p=globalThis.AudioBufferSourceNode?.prototype;if(!p)return;
+    const start=p.start;window.__qaVoiceStarts=0;window.__qaVoiceActive=0;
+    p.start=function(...args){const result=start.apply(this,args);
+      if(this.buffer?.sampleRate===22050&&this.buffer.duration<2.6){
+        const samples=this.buffer.getChannelData(0);
+        if(samples.some(v=>Math.abs(v)>.1)){window.__qaVoiceStarts++;window.__qaVoiceActive++;this.addEventListener("ended",()=>window.__qaVoiceActive--,{once:true});}
+      }return result;
+    };
+  })()`});
   await send("Page.navigate",{url});
   await wait(ready,"menu and Phaser canvas");
   assert.equal(await evaluate("document.querySelector('#continueGame').disabled"),true);
@@ -111,6 +122,12 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"new game");
   await sleep(500);
   await capture("02-can-lluc");
+  const useKey={key:"e",code:"KeyE",windowsVirtualKeyCode:69,nativeVirtualKeyCode:69};
+  await send("Input.dispatchKeyEvent",{type:"keyDown",...useKey});
+  await send("Input.dispatchKeyEvent",{type:"keyUp",...useKey});
+  await wait(()=>evaluate("document.querySelector('#briefing').open"),"short interaction opens briefing");
+  await click("brief-leave");
+  await wait(()=>evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).briefing==='leave'"),"briefing choice saved");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause");
   const saved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2'))");
@@ -165,9 +182,12 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#place').textContent.toLowerCase().includes('taller')"),"interior rendered");
   await sleep(350);
   await capture("03-taller");
+  // Exercise independent audio levels and their persistence without requiring speakers.
   // Exercise visual settings live while the pause menu is open.
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"visual settings pause");
+  await evaluate("(()=>{for(const [id,value] of [['music',23],['ambience',61],['effects',84],['infected',79],['ui',45]]){const e=document.querySelector('#mix-'+id);e.value=String(value);e.dispatchEvent(new Event('input'));}})()");
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('zombie404-mix-v1'))"),{music:.23,ambience:.61,effects:.84,infected:.79,ui:.45});
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='off';e.dispatchEvent(new Event('input'));})()");
   await wait(()=>evaluate("document.querySelector('.scene-lighting').hidden"),"lighting disabled immediately");
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='full';e.dispatchEvent(new Event('input'));const w=document.querySelector('#screen-weather');w.checked=false;w.dispatchEvent(new Event('input'));})()");
@@ -176,6 +196,7 @@ try {
   await evaluate("(()=>{const w=document.querySelector('#screen-weather');w.checked=true;w.dispatchEvent(new Event('input'));const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.time=180;localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
   await wait(ready,"night storm reload");
+  assert.deepEqual(await evaluate("['music','ambience','effects'].map(k=>document.querySelector('#mix-'+k).value)"),["23","61","84"]);
   await click("continueGame");
   await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"night storm");
   await sleep(350);
@@ -215,7 +236,7 @@ try {
   for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"],["casa",27,5,"TIL·LERS"],["masoveria",5,31,"CAN ROURE"],["tunel",28,23,"GALERIA"],["fabrica",31,13,"FÀBRICA"],["refugio_oculto",13,31,"FONT SECA"]]){
     await escape();
     await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause expansion "+id);
-    await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
+    await evaluate("(()=>{const k='zombie404-save-v2';const s="+JSON.stringify(saved)+";s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
     await send("Page.reload");
     await wait(ready,"reload expansion "+id);
     await click("continueGame");
@@ -231,7 +252,7 @@ try {
     await send("Input.dispatchKeyEvent",{type:"keyDown",...interact});
     await sleep(180);
     await send("Input.dispatchKeyEvent",{type:"keyUp",...interact});
-    await wait(()=>evaluate("document.querySelector('#roomSign').hidden"),"exit "+id);
+    await wait(()=>evaluate("(()=>{const s=JSON.parse(localStorage.getItem('zombie404-save-v2'));return !s.inside && s.player.x==="+x+" && s.player.y==="+y+" && !document.querySelector('dialog[open]') && document.querySelector('#roomSign').hidden})()"),"exit "+id);
   }
   // Survivor transaction in the production UI, persisted across reload.
   await escape();
@@ -264,6 +285,20 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"infected pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-sleeper').awake"),true);
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).zombies.find(z=>z.id==='qa-crawler').role"),"crawler");
+  // Actual audio source lifecycle on an isolated awake infected fixture; speakers not required.
+  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.time=180;s.inside=null;s.player.x=29.5;s.player.y=18.5;s.vehicle.driving=false;const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.zombies=[{id:'qa-voice-walker',x:27.5,y:18.5,hp:3,alive:true,role:'walker',attackCooldown:30},{id:'qa-voice-runner',x:29.5,y:16.5,hp:3,alive:true,role:'runner',attackCooldown:30}];localStorage.setItem(k,JSON.stringify(s));})()");
+  await send("Page.reload");
+  await wait(ready,"voice fixture reload");
+  await click("continueGame");
+  await wait(()=>evaluate("!document.querySelector('#hud').hidden && document.querySelector('#climate').textContent.includes('TEMPORAL')"),"voice and red eyes night encounter");
+  await sleep(350);
+  await capture("11b-red-eyes-night");
+  await wait(()=>evaluate("window.__qaVoiceStarts>0"),"actual non-silent infected PCM source started",25000);
+  assert.ok(await evaluate("window.__qaVoiceActive<=4"));
+  await escape();
+  await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"voice fixture pause");
+  await wait(()=>evaluate("window.__qaVoiceActive===0"),"voice sources stopped on pause");
+  console.log("Web Audio: non-silent infected PCM source started and stopped on pause.");
   // Optional elite encounter, real HUD and renderer on a dedicated save fixture.
   await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside={siteId:'fabrica',x:4.5,y:5.5};const p=s.community.survivors[s.community.active];p.hp=100;p.bleed=0;p.infection=0;s.player.hp=100;s.interiors.fabrica.zombies=[{id:'fabrica-z1',x:5.9,y:5.5,hp:8,alive:true,role:'patient_zero',attackCooldown:0}];localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
@@ -276,7 +311,7 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"elite pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).interiors.fabrica.zombies[0].role"),"patient_zero");
   // Notebook assignment in the real UI.
-  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
+  await evaluate("(()=>{const k='zombie404-save-v2';const s="+JSON.stringify(saved)+";s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
   await wait(ready,"community fixture reload");
   await click("continueGame");
@@ -294,6 +329,9 @@ try {
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } catch(error) {
+  if(ws?.readyState===WebSocket.OPEN) {
+    try {console.error("Page at failure",await evaluate("({overlay:document.querySelector('#overlay')?.className,dialog:document.querySelector('dialog[open]')?.id,place:document.querySelector('#place')?.textContent,message:document.querySelector('#message')?.textContent,focused:document.hasFocus()})"),errors);} catch {}
+  }
   if(chromeStderr)console.error("Chrome stderr (tail):",chromeStderr);
   throw error;
 } finally {

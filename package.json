@@ -1,6 +1,6 @@
 {
   "name": "zombie-404",
-  "version": "0.19.0",
+  "version": "0.20.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,8 @@
     "qa:campaign": "node scripts/qa-campaign.mjs",
     "desktop:install": "node scripts/desktop-tools.mjs install",
     "qa:browser": "node scripts/qa-browser.mjs",
-    "qa:art": "node scripts/qa-art.mjs"
+    "qa:art": "node scripts/qa-art.mjs",
+    "qa:voices": "node scripts/qa-voices.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.2.8",

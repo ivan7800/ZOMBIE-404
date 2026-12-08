@@ -55,12 +55,17 @@ export function stepVehicle(vehicle, throttle, steer, dt, blocked) {
   return true;
 }
 
-export function toggleVehicle(state) {
+export function toggleVehicle(state, blocked = new Set()) {
   const v = state.vehicle;
   if (state.inside || distance(state.player, v) >= 1.65)
     return "Acércate al coche.";
   if (v.driving) {
     if (Math.abs(v.speed) > 0.35) return "Detén el coche para bajar.";
+    const offsets=[Math.PI/2,-Math.PI/2,Math.PI,0];
+    const exit=offsets.map(turn=>({x:v.x+Math.cos(v.angle+turn)*.65,y:v.y+Math.sin(v.angle+turn)*.65}))
+      .find(p=>validPosition(p.x,p.y,blocked) && validPosition((p.x+v.x)/2,(p.y+v.y)/2,blocked));
+    if(!exit) return "No hay espacio junto a las puertas. Mueve el coche.";
+    Object.assign(state.player,exit);
     v.speed = 0;
     v.driving = false;
     return "Has bajado del coche.";

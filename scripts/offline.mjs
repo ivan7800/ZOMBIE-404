@@ -14,7 +14,7 @@ const files = (await readdir(dist, { recursive: true, withFileTypes: true }))
     ),
   )
   .sort();
-const hash = createHash("sha256");
+const hash = createHash("sha256").update("offline-shell-v2");
 for (const file of files)
   hash.update(file).update(await readFile(new URL(file, dist)));
 const cache = "zombie404-" + hash.digest("hex").slice(0, 16);
@@ -22,7 +22,7 @@ const script = `
 const CACHE = ${JSON.stringify(cache)} + ':' + self.registration.scope;
 const PRECACHE = ${JSON.stringify(files.map((file) => "./" + file))};
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE.map(path => new Request(new URL(path, self.registration.scope), {cache: "reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -41,7 +41,7 @@ self.addEventListener('fetch', event => {
     const url = new URL(request.url);
     if (request.mode === 'navigate' && (url.pathname === home.pathname || url.pathname === home.pathname + 'index.html')) {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, {cache: "no-cache"});
         if (response.ok) return response;
       } catch { /* Open the packaged build while offline. */ }
       return (await cache.match(new URL('./index.html', home))) ?? Response.error();

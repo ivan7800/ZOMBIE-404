@@ -4,13 +4,16 @@ import {HD_DETAILS,hdDetailPixels} from '../src/art/hdWorldArt.mjs';
 import {HD_BUILDINGS,hdBuildingPixels} from '../src/art/hdArchitecture.mjs';
 import {HD_FIXTURE_IDS,hdFixturePixels} from '../src/art/hdInteriorArt.mjs';
 import {atlasLayout} from '../src/art/atlasLayout.mjs';
+import {EYE_PALETTES,colorEyes} from '../src/art/infectedEyes.mjs';
+import {actorPixels} from '../src/art/hdActorArt.mjs';
 import {HD_VEHICLES,hdVehiclePixels} from '../src/art/hdVehicleArt.mjs';
 // SVG contact sheets are exact native art, not gameplay screenshots.
 const groups=[
  ['hd-buildings',Object.keys(HD_BUILDINGS).map(k=>['building:'+k,hdBuildingPixels(k)])],
  ['hd-details',HD_DETAILS.map(k=>['detail:'+k,hdDetailPixels(k)])],
  ['hd-furniture',HD_FIXTURE_IDS.map(name=>{const [,s,v]=name.split(':');return [name,hdFixturePixels(s,+v)];})],
- ['hd-vehicles',HD_VEHICLES.map(name=>[name,hdVehiclePixels(name)])]
+ ['hd-vehicles',HD_VEHICLES.map(name=>[name,hdVehiclePixels(name)])],
+ ['hd-infected-eyes',Object.keys(EYE_PALETTES).flatMap(id=>[0,1,2].map(level=>[id+':eye'+level,colorEyes(actorPixels(id,0),id,0,level)]))]
 ];
 const dir=resolve('qa-artifacts');await mkdir(dir,{recursive:true});
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -24,5 +27,5 @@ for(const [name,frames] of groups){
  }
  svg.push('</svg>');await writeFile(resolve(dir,name+'.svg'),svg.join(''));
 }
-const names=groups.flatMap(([,frames])=>frames.map(([id])=>id));const layout=atlasLayout(names,128,128,8);await writeFile(resolve(dir,'hd-atlas-budget.json'),JSON.stringify({frames:names.length,width:layout.width,height:layout.height,rgbaBytes:layout.width*layout.height*4,scope:'native HD world atlas only; not total GPU memory',visualAcceptance:'manual review required'},null,2));
+const names=groups.filter(([name])=>name!=='hd-infected-eyes').flatMap(([,frames])=>frames.map(([id])=>id));const layout=atlasLayout(names,128,128,8);await writeFile(resolve(dir,'hd-atlas-budget.json'),JSON.stringify({frames:names.length,width:layout.width,height:layout.height,rgbaBytes:layout.width*layout.height*4,scope:'native HD world atlas only; not total GPU memory',visualAcceptance:'manual review required'},null,2));
 console.log('Native HD contact sheets generated: '+names.length+' frames');

@@ -1,3 +1,4 @@
+import {colorEyes} from "./infectedEyes.mjs";
 // Native 48 x 64 pixel actors. Preserve all 17 identities and 13 frame IDs.
 export const ACTOR_WIDTH=48, ACTOR_HEIGHT=64, ACTOR_FRAMES=13, ACTOR_SCALE=1;
 export const ACTOR_PALETTES=Object.freeze({"aina":["#264747","#4f8882","#a9c2a6","#583e33","#d0a284"],"pau":["#553d2d","#9d6a41","#d4ad68","#3a3129","#c29a77"],"laia":["#423449","#805669","#c08d96","#29232e","#d09a80"],"mar":["#334939","#72804b","#a8ab6e","#4c352b","#bc936b"],"nuria":["#343f54","#596b87","#a4b7bc","#49392e","#c79c7c"],"elisenda":["#394b48","#8baba0","#d2d7b6","#473830","#c39d82"],"miquel":["#504330","#8c794b","#c7b17b","#44392b","#bca184"],"walker":["#354438","#586d50","#879169","#3a3b2f","#a1a47b"],"runner":["#57362f","#955241","#c47855","#442e2c","#a79371"],"screecher":["#483037","#865667","#c5928e","#502a33","#cab58a"],"lurker":["#23363d","#376470","#6c9492","#252d40","#8da38e"],"sleeper":["#3c463d","#66745b","#969a76","#3c3b30","#b3a78a"],"crawler":["#473a31","#78604c","#b09a73","#3c322e","#a7a286"],"tracker":["#343f3b","#5c7669","#9cae92","#2b3c36","#b5aa88"],"armored":["#3c403b","#69716a","#a6ac9c","#353b36","#b6aa89"],"patient_zero":["#423334","#775b50","#b8a085","#3e2e2e","#b8ac84"],"brute":["#393743","#686572","#97917d","#2b272b","#a2a17f"]});
@@ -102,7 +103,7 @@ export function actorPixels(id,frame){
  }
  return g;
 }
-export function paintHDActor(ctx,id,frame){
- const g=actorPixels(id,frame);
+export function paintHDActor(ctx,id,frame,eyes=0){
+ const g=colorEyes(actorPixels(id,frame),id,frame,eyes);
  for(let y=0;y<ACTOR_HEIGHT;y++)for(let x=0;x<ACTOR_WIDTH;){const c=g[y][x];let end=x+1;while(end<ACTOR_WIDTH&&g[y][end]===c)end++;if(c!==null){ctx.fillStyle=c;ctx.fillRect(x,y,end-x,1);}x=end;}
 }

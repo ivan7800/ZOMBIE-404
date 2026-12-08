@@ -1,8 +1,12 @@
+import { radialStick } from "../core/motion.mjs";
 import { padFrame } from "../core/gamepad.mjs";
 
 type Options = {
   held: Set<string>;
+  sticks: {move:{x:number,y:number},aim:{x:number,y:number}};
+  deadzone: () => number;
   isPlaying: () => boolean;
+  markActive: () => void;
   action: (name: string) => void;
   menuRoot: () => HTMLElement | null;
   back: () => void;
@@ -17,7 +21,7 @@ export function setupGamepad(options: Options) {
   const status = (value: string) => {
     if (value !== lastStatus) { options.status.textContent = value; lastStatus = value; }
   };
-  const reset = () => { options.held.clear(); blockedUntilNeutral = true; };
+  const reset = () => { options.held.clear(); options.sticks.move = {x:0,y:0}; options.sticks.aim = {x:0,y:0}; blockedUntilNeutral = true; };
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
   function focusStep(root: HTMLElement, amount: number) {
@@ -45,6 +49,9 @@ export function setupGamepad(options: Options) {
     let pad: Gamepad | undefined;
     try { pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.connected && p.mapping === "standard") ?? undefined; } catch {}
     const data = padFrame(pad, previous);
+    const move = radialStick(pad?.axes[0], pad?.axes[1], options.deadzone());
+    const aim = radialStick(pad?.axes[2], pad?.axes[3], options.deadzone());
+    options.sticks.move = options.sticks.aim = {x:0,y:0};
     status(data.connected ? "Mando conectado · cruceta y botones" : "Mando estándar: conecta y pulsa un botón");
     const root = options.menuRoot();
     if (!data.connected || document.hidden || !document.hasFocus()) { reset(); previous = []; previousIndex = -1; return; }
@@ -53,9 +60,10 @@ export function setupGamepad(options: Options) {
     previousRoot = root;
     previous = data.buttons;
     if (blockedUntilNeutral) {
-      if (!data.buttons.some(Boolean) && data.held.length === 0) blockedUntilNeutral = false;
+      if (!data.buttons.some(Boolean) && data.held.length === 0 && !move.x && !move.y && !aim.x && !aim.y) blockedUntilNeutral = false;
       return;
     }
+    if (move.x || move.y || aim.x || aim.y || data.buttons.some(Boolean)) options.markActive();
     if (root) {
       // Only one menu action per frame; modal changes must release the button.
       const cmd = data.menu[0];
@@ -70,7 +78,11 @@ export function setupGamepad(options: Options) {
         else if (!root.contains(el)) focusStep(root, 1);
       }
     } else if (options.isPlaying()) {
-      for (const direction of data.held) options.held.add(direction);
+      options.sticks.move = move;
+      options.sticks.aim = aim;
+      for (const [index,direction] of ["up","down","left","right"].entries())
+        if (data.buttons[12+index]) options.held.add(direction);
+      if (data.held.includes("sprint")) options.held.add("sprint");
       for (const action of data.actions) options.action(action);
     }
   }
