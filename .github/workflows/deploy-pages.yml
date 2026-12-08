@@ -93,6 +93,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Install root build dependencies
+        run: npm ci
       - name: Install and audit the isolated desktop toolchain
         run: npm run desktop:install
       - name: Build the Linux AppImage
