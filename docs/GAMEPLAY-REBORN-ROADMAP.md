@@ -49,7 +49,7 @@ Desde un clon con Node 22 o superior, ejecuta `npm ci`, `npm run check`, `npm ru
 
 ## Distribución y dependencia nativa opcional
 
-La auditoría del árbol web completo devolvió cero avisos. Actualizar Electron y electron-builder en el empaquetador opcional redujo el informe de 15 avisos (uno crítico y tres altos) a 12 (uno alto y once moderados). La dependencia transitiva tar sigue afectada en la serie que admiten esos empaquetadores. El control de seguridad existente mantiene bloqueada la generación nativa. El ZIP abre el juego en el navegador mediante Node y prescinde de esas herramientas.
+La auditoría del árbol web devuelve cero vulnerabilidades. El empaquetador Electron se actualizó y se fijó tar 8.1.5 mediante override. La auditoría nativa ya no informa vulnerabilidades altas ni críticas. Quedan once avisos moderados en dependencias secundarias. npm run desktop:install pasa el umbral configurado y npm run desktop:dist -- --linux AppImage genera el instalador Linux de 145 MB. Pendiente comprobar la apertura en Linux físico y crear el instalador Windows en Windows.
 
 Dos ejecuciones de git archive sobre el mismo commit produjeron archivos idénticos. En Chromium se arrancó el servidor del ZIP descomprimido y se verificaron alto contraste, interacción con Pau, inventario, aceptación de un encargo, marca personal a zoom 2×, cambio de objetivo y persistencia al recargar.
 
