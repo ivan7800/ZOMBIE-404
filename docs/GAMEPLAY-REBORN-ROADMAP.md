@@ -46,3 +46,9 @@ Los identificadores corresponden a los commits de la rama de la [PR 30](https://
 El recorrido instrumentado registró 1.469 fotogramas en 60,22 s en Chromium 158, a 960 × 650 con SwiftShader. Hubo 1.468 intervalos con desplazamiento y cero excepciones de página. El mayor paso de cámara fue de 13 píxeles. En otro recorrido con teclado se salió de Can Lluc, se recogió el transmisor y se comprobó el objetivo del taller. Las pruebas de interiores posteriores cargan partidas preparadas. La velocidad del reproductor automatizado no mide el tiempo que tardará un jugador nuevo.
 
 Desde un clon con Node 22 o superior, ejecuta `npm ci`, `npm run check`, `npm run qa:art`, `npm run qa:voices` y `npm run qa:browser`. La última prueba requiere Chrome o `CHROME_BIN` apuntando a Chromium. El lanzador local utiliza el build incluido. Las licencias de Phaser, Barlow e IBM Plex acompañan a la distribución.
+
+## Distribución y dependencia nativa opcional
+
+La auditoría del árbol web completo devolvió cero avisos. Actualizar Electron y electron-builder en el empaquetador opcional redujo el informe de 15 avisos (uno crítico y tres altos) a 12 (uno alto y once moderados). La dependencia transitiva tar sigue afectada en la serie que admiten esos empaquetadores. El control de seguridad existente mantiene bloqueada la generación nativa. El ZIP abre el juego en el navegador mediante Node y prescinde de esas herramientas.
+
+Dos ejecuciones de git archive sobre el mismo commit produjeron archivos idénticos. En Chromium se arrancó el servidor del ZIP descomprimido y se verificaron alto contraste, interacción con Pau, inventario, aceptación de un encargo, marca personal a zoom 2×, cambio de objetivo y persistencia al recargar.
