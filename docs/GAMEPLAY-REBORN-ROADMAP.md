@@ -34,7 +34,7 @@ Los identificadores corresponden a los commits de la rama de la [PR 30](https://
 | GR16 · Audio | Voces originales, buses de infectados e interfaz | 24 muestras exportadas y reproducción PCM comprobada. Pendiente escucha humana en estéreo | eda2dcb, RC |
 | GR17 · Accesibilidad | Teclas reasignables, zona muerta, retícula, alto contraste y tamaño de texto | Entrada real de teclado y mando simulado. Falta prueba física y de lectura asistida | G, E, RC |
 | GR18 · Rendimiento | Movimiento desacoplado de la frecuencia y recorrido instrumentado | Mediana 34,1 ms, P95 92,2 ms en SwiftShader. Pendiente perfilar hardware y escenas de horda | M, RC |
-| GR19 · QA | Perfiles de prueba independientes para cada edificio en scripts/qa-browser.mjs | 246 pruebas unitarias, rutas de campaña, reanudación, PWA sin conexión y capturas. No cubre todas las interrupciones ni plataformas | E, RC |
+| GR19 · QA | Perfiles de prueba independientes para cada edificio en scripts/qa-browser.mjs | 247 pruebas unitarias, rutas de campaña, reanudación, PWA sin conexión y capturas. No cubre todas las interrupciones ni plataformas | E, RC |
 | GR20 · Experiencia | Ayuda del diario y ruta inicial recorrida con teclado | Pendientes sesiones humanas de 5, 15, 30 y 60 min para medir comprensión, ritmo, interés y confort | G, E |
 | GR21 · Candidata | Fuentes, dist, lanzadores, fuentes tipográficas y licencias en dist/licenses | Build web y pruebas de la rama. Windows, Linux Mint de escritorio, móvil y Steam Deck físicos pendientes | RC |
 | GR22 · Publicación | PR, automatización de Pages y versión preliminar | El historial de Actions identifica el commit publicado. La aceptación jugable sigue abierta | RC |
@@ -52,3 +52,7 @@ Desde un clon con Node 22 o superior, ejecuta `npm ci`, `npm run check`, `npm ru
 La auditoría del árbol web completo devolvió cero avisos. Actualizar Electron y electron-builder en el empaquetador opcional redujo el informe de 15 avisos (uno crítico y tres altos) a 12 (uno alto y once moderados). La dependencia transitiva tar sigue afectada en la serie que admiten esos empaquetadores. El control de seguridad existente mantiene bloqueada la generación nativa. El ZIP abre el juego en el navegador mediante Node y prescinde de esas herramientas.
 
 Dos ejecuciones de git archive sobre el mismo commit produjeron archivos idénticos. En Chromium se arrancó el servidor del ZIP descomprimido y se verificaron alto contraste, interacción con Pau, inventario, aceptación de un encargo, marca personal a zoom 2×, cambio de objetivo y persistencia al recargar.
+
+## Actualización de una instalación existente
+
+Con una caché HTTP de diez minutos, la primera candidata podía guardar el HTML de la versión 0.19 junto a los recursos nuevos. La prueba de control encontró index-CKDsaNft.js en el HTML offline. Se cambió la instalación del service worker para volver a descargar los archivos de la versión entrante. En Chromium se inició una partida en la versión anterior, se actualizó el mismo origen, se desconectó la red y se reanudó el guardado con el HUD de Gameplay Reborn. El nuevo HTML cargó index-DknKMlM9.js. El identificador de la caché resultante es zombie404-bc047c5da3fa5484.
