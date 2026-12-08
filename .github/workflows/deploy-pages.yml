@@ -88,16 +88,26 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install and audit the isolated desktop toolchain
+        run: npm run desktop:install
+      - name: Build the Linux AppImage
+        run: npm run desktop:dist -- --linux AppImage
       - name: Publish the portable Gameplay Reborn candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
-          if [[ "$version" != "0.20.0-rc.1" ]]; then exit 0; fi
+          if [[ "$version" != *-rc.* ]]; then exit 0; fi
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
           prefix="ZOMBIE-404-$tag"
           git archive --format=zip --prefix="$prefix/" --output="$prefix.zip" "$GITHUB_SHA"
-          sha256sum "$prefix.zip" > "$prefix.sha256"
-          gh release create "$tag" "$prefix.zip" "$prefix.sha256" --target "$GITHUB_SHA" --prerelease --title "ZOMBIE-404 · Gameplay Reborn $tag" --notes "Candidata jugable para navegador, Windows y Linux con Node.js 22 o superior. Incluye el build portátil, el código, los lanzadores y el registro de pruebas en docs/GAMEPLAY-REBORN-ROADMAP.md."
+          cp desktop-tools/release/ZOMBIE-404-"$version".AppImage "$prefix-linux.AppImage"
+          sha256sum "$prefix.zip" "$prefix-linux.AppImage" > "$prefix.sha256"
+          gh release create "$tag" "$prefix.zip" "$prefix-linux.AppImage" "$prefix.sha256" --target "$GITHUB_SHA" --prerelease --title "ZOMBIE-404 · Gameplay Reborn $tag" --notes "Candidata jugable para navegador, Linux y Windows con Node.js 22 o superior. Incluye ZIP portátil, AppImage Linux, código, lanzadores y registro de pruebas en docs/GAMEPLAY-REBORN-ROADMAP.md. El AppImage requiere validar su ejecución en la distribución de destino."

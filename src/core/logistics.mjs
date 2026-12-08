@@ -4,18 +4,20 @@ export const RESOURCE_ITEM = {
   medicine: "bandage",
   materials: "scrap",
   fuel: "fuelcan",
+  water: "water",
 };
 const RESOURCE_NAMES = {
   food: "comida",
   medicine: "medicina",
   materials: "materiales",
   fuel: "combustible",
+  water: "agua potable",
 };
 export const ITEM_RESOURCE = Object.fromEntries(
   Object.entries(RESOURCE_ITEM).map(([resource, item]) => [item, resource]),
 );
-export const WEIGHT = { ration: 2, bandage: 1, scrap: 2, fuelcan: 3, ammo: 1 };
-export const LIMIT = { ration: 6, bandage: 5, scrap: 10, fuelcan: 4, ammo: 20 };
+export const WEIGHT = { ration: 2, bandage: 1, scrap: 2, fuelcan: 3, ammo: 1, water: 1 };
+export const LIMIT = { ration: 6, bandage: 5, scrap: 10, fuelcan: 4, ammo: 20, water: 8 };
 export function weight(inv) {
   return Object.entries(inv?.items ?? {}).reduce(
     (total, [k, n]) => total + (WEIGHT[k] ?? 0) * Math.max(0, Number(n) || 0),

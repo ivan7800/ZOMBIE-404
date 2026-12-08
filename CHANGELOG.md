@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.20.0-rc.2 · Comunidad y agua
+
+- Reserva de agua, consumo al amanecer, escasez gradual y migración segura de partidas anteriores.
+- Tres encuentros ambientales con recogida de agua potable y arte pixelado específico.
+- Rutina diaria de supervivientes y experiencia por tareas, con mejoras de rango persistentes.
+- El flujo de publicación genera ZIP, AppImage Linux y sumas SHA-256 tras desplegar Pages.
+- 252 pruebas unitarias, cinco rutas de campaña, QA de arte y voces y recorrido Chrome offline.
+
 ## 0.20.0-rc.1 · Gameplay Reborn
 
 - Desplazamiento y cámara con precisión subpíxel, aceleración independiente de la frecuencia de dibujo y recorrido analógico del stick.

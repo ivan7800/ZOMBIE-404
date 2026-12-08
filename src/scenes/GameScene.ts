@@ -1534,6 +1534,7 @@ export class GameScene extends Phaser.Scene {
     const atBase = this.isAtBase();
     const resources: Record<string, string> = {
       food: "Comida",
+      water: "Agua potable",
       medicine: "Medicina",
       materials: "Materiales",
       fuel: "Combustible",
@@ -1565,7 +1566,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (tab === "community")
       return {
-        summary: `Moral ${c.morale}/100 · Día ${c.day} · Asedios sufridos ${c.siege}`,
+        summary: `Moral ${c.morale}/100 · Día ${c.day} · Comida ${c.resources.food} · Agua ${c.resources.water ?? 6} · Asedios sufridos ${c.siege}`,
         rows: [
           ...c.survivors.flatMap((person) => [{
             category:person.name+" · "+personProfile(person).trait,
@@ -1662,7 +1663,7 @@ export class GameScene extends Phaser.Scene {
             .filter(([, qty]) => qty > 0)
             .map(([id, qty]) => ({
               title: ITEMS[id as keyof typeof ITEMS].name,
-              detail: `×${qty} · Peso ${ITEMS[id as keyof typeof ITEMS].weight*qty} · ${({bandage:"Trata heridas y hemorragias",ammo:"Recarga el arma equipada",ration:"Recupera energía y reduce fatiga",scrap:"Repara el coche o una instalación",fuelcan:"Alimenta motores y la radio"} as Record<string,string>)[id]}`,
+              detail: `×${qty} · Peso ${ITEMS[id as keyof typeof ITEMS].weight*qty} · ${({bandage:"Trata heridas y hemorragias",ammo:"Recarga el arma equipada",ration:"Recupera energía y reduce fatiga",scrap:"Repara el coche o una instalación",fuelcan:"Alimenta motores y la radio",water:"Suministra el depósito de Can Lluc"} as Record<string,string>)[id]}`,
               category:"Mochila",
               ...(id==="bandage"?{action:"bandage",button:"Vendar"}:id==="ammo"?{action:"reload",button:"Recargar"}:{}),
               ...(id === "ration" ? { action: "eat", button: "Comer" } : {}),
@@ -2623,8 +2624,8 @@ export class GameScene extends Phaser.Scene {
       if(!siteVisible(entrance,s.player))continue;
       const a = iso(entrance.x, entrance.y);
       const room: Room = getInterior(entrance.id);
-      const stocked =
-        s.interiors[entrance.id].taken.length < room.supplies.length;
+      const taken = s.interiors?.[entrance.id]?.taken ?? [];
+      const stocked = taken.length < room.supplies.length;
       this.marker(a.x, a.y + originY + 5, stocked ? 0x86bca8 : 0x7f8773);
     }
     this.marker(base.x, base.y + originY + 8, 0xe6b374, true);

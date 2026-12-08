@@ -1,6 +1,6 @@
 # ZOMBIE-404 · Tierra Muerta
 
-**Gameplay Reborn · v0.20.0-rc.1**. Supervivencia isométrica en un valle ficticio del Vallès Oriental, otoño de 1998.
+**Gameplay Reborn · v0.20.0-rc.2**. Supervivencia isométrica en un valle ficticio del Vallès Oriental, otoño de 1998.
 
 ## Los primeros minutos
 
@@ -8,6 +8,8 @@
 2. Sigue los rombos hasta la gasolinera. La flecha indica el próximo giro. Junto al transmisor, pulsa **E**. El objetivo cambia al combustible del taller.
 3. Pulsa **Tab** para consultar el cuaderno. En **Mapa** puedes ampliar la vista, poner una marca y recuperar la ruta principal. En **Encargos** puedes seguir una historia opcional y volver a ella después de consultar el mapa.
 4. Si pierdes el hilo, abre **¿Qué hago?**. El diario muestra el siguiente paso y permite repetir las instrucciones. **Esc** abre la pausa.
+
+Can Lluc consume dos unidades de agua por cada tres personas al amanecer. Si falta, la moral baja. La salud solo empieza a resentirse tras dos amaneceres secos. Recoge agua potable en la cisterna de la cooperativa o la fuente de Font Seca, y deposítala en la masía. Las rutinas y la experiencia diaria de cada persona quedan anotadas en el diario.
 
 En **Jugabilidad y orientación** puedes ajustar la cámara, la retícula, el texto y el contraste, desactivar los rombos y el tutorial, o alternar la carrera con una pulsación. El menú permite reasignar teclas y ajustar la zona muerta del mando. El mezclador separa interfaz y voces de infectados. La guía de mandos está también en el menú.
 

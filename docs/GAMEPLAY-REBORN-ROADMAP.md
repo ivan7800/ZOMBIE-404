@@ -24,9 +24,9 @@ Los identificadores corresponden a los commits de la rama de la [PR 30](https://
 | GR06 · Exploración | Pistas, hallazgos, visitas a interiores y rutas a cajas con combustible | Prueba de accesos y retorno desde ocho edificios. Pendiente evaluar repetición en sesiones largas | G, E |
 | GR07 · Director | Intensidad, recuperación y escasez en core/pacing | Pruebas deterministas del director. Pendiente ajustar duración de descansos con jugadores | E |
 | GR08 · Infectados | Reclutamiento local, ojos y voces en hordeCoordination y GameScene | Pruebas de coordinación, capturas nocturnas y reproducción Web Audio. Pendiente carga gráfica en equipo físico | eda2dcb, E |
-| GR09 · Mundo | Avisos de radio, aves y acontecimientos en GameScene y core/fieldEvents | Hallazgos y eventos ejercitados. Quedan variantes ambientales del diseño por desarrollar | E |
-| GR10 · Can Lluc | Habitantes visibles, decisión inicial y gestión del refugio | Conversación, asignación y guardado en Chrome. Quedan rutinas personales y evolución de instalaciones | G, E |
-| GR11 · Supervivencia | El inventario explica peso y uso y permite vendar o recargar | Pruebas de capacidad, equipo y persistencia. Queda revisar hambre y sed dentro del equilibrio global | RC |
+| GR09 · Mundo | Avisos de radio, aves y tres encuentros de agua en core/fieldEvents | Pruebas de recogida, capacidad y ruido. Faltan variantes para todas las condiciones climáticas | E, RC |
+| GR10 · Can Lluc | Rutinas diarias por persona y experiencia en tareas en core/people | Se comprueban registros y umbrales de rango. Las instalaciones aún no tienen ciclos de reparación o deterioro | G, E, RC |
+| GR11 · Supervivencia | Comida y agua en el almacén, consumo diario, migración de guardados y efecto gradual de la sed en core/community | Tres personas empiezan con tres días de agua. Pruebas de días normales y sequía. Falta balancear en una campaña larga con jugadores | RC |
 | GR12 · Vehículos | Bocina con ruido y búsqueda de una salida transitable | Pruebas de vehículo y colisión. Pendiente conducción prolongada con mando físico | E |
 | GR13 · Arte | Integración de ojos, luz nocturna, vehículos y arquitectura HD | Láminas de 82 fotogramas y capturas del juego. Pendiente contraste en otras pantallas | eda2dcb, E |
 | GR14 · Campaña | Prólogo y consecuencias narrativas en los epílogos | Cinco finales por automatización, cuatro con avance directo de estado. Falta jugar los cinco actos seguidos | G, E |
@@ -34,7 +34,7 @@ Los identificadores corresponden a los commits de la rama de la [PR 30](https://
 | GR16 · Audio | Voces originales, buses de infectados e interfaz | 24 muestras exportadas y reproducción PCM comprobada. Pendiente escucha humana en estéreo | eda2dcb, RC |
 | GR17 · Accesibilidad | Teclas reasignables, zona muerta, retícula, alto contraste y tamaño de texto | Entrada real de teclado y mando simulado. Falta prueba física y de lectura asistida | G, E, RC |
 | GR18 · Rendimiento | Movimiento desacoplado de la frecuencia y recorrido instrumentado | Mediana 34,1 ms, P95 92,2 ms en SwiftShader. Pendiente perfilar hardware y escenas de horda | M, RC |
-| GR19 · QA | Perfiles de prueba independientes para cada edificio en scripts/qa-browser.mjs | 247 pruebas unitarias, rutas de campaña, reanudación, PWA sin conexión y capturas. No cubre todas las interrupciones ni plataformas | E, RC |
+| GR19 · QA | Perfiles de prueba independientes para cada edificio en scripts/qa-browser.mjs | 252 pruebas unitarias, rutas de campaña, reanudación, PWA sin conexión y capturas. No cubre todas las interrupciones ni plataformas | E, RC |
 | GR20 · Experiencia | Ayuda del diario y ruta inicial recorrida con teclado | Pendientes sesiones humanas de 5, 15, 30 y 60 min para medir comprensión, ritmo, interés y confort | G, E |
 | GR21 · Candidata | Fuentes, dist, lanzadores, fuentes tipográficas y licencias en dist/licenses | Build web y pruebas de la rama. Windows, Linux Mint de escritorio, móvil y Steam Deck físicos pendientes | RC |
 | GR22 · Publicación | PR, automatización de Pages y versión preliminar | El historial de Actions identifica el commit publicado. La aceptación jugable sigue abierta | RC |
@@ -56,3 +56,9 @@ Dos ejecuciones de git archive sobre el mismo commit produjeron archivos idénti
 ## Actualización de una instalación existente
 
 Con una caché HTTP de diez minutos, la primera candidata podía guardar el HTML de la versión 0.19 junto a los recursos nuevos. La prueba de control encontró index-CKDsaNft.js en el HTML offline. Se cambió la instalación del service worker para volver a descargar los archivos de la versión entrante. En Chromium se inició una partida en la versión anterior, se actualizó el mismo origen, se desconectó la red y se reanudó el guardado con el HUD de Gameplay Reborn. El nuevo HTML cargó index-DknKMlM9.js. El identificador de la caché resultante es zombie404-bc047c5da3fa5484.
+
+## Agua, escasez y rutinas (v0.20.0-rc.2)
+
+La reserva de agua inicial es de seis unidades. Tres personas consumen dos unidades cada amanecer, igual que el consumo alimentario vigente. Una partida antigua que no tenga el campo agua recibe seis unidades al cargarla. Se puede recuperar agua en la cisterna y la fuente, cargarla en la mochila y depositarla en Can Lluc. La escasez reduce moral e interrumpe el trabajo diario. El daño por sed empieza tras dos amaneceres consecutivos sin agua. El registro diario asigna una rutina a una persona distinta y sus tareas conceden experiencia.
+
+Pruebas nuevas en tests/community-water.test.mjs cubren migración, tres amaneceres cubiertos, escasez progresiva y recogida de agua. La CI completa debe validar la RC antes del despliegue.
