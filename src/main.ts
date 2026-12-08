@@ -26,7 +26,7 @@ const game = new Phaser.Game({
     roundPixels: true,
     powerPreference: "low-power",
   },
-  fps: { target: 60, forceSetTimeOut: true },
+  fps: { target: 60, forceSetTimeOut: false },
   scene: [GameScene],
 });
 const scene = () => game.scene.getScene("GameScene") as GameScene;
@@ -35,6 +35,8 @@ const touch = new Set<string>();
 game.registry.set("touch", touch);
 const padHeld = new Set<string>();
 game.registry.set("padHeld", padHeld);
+const sticks = {move:{x:0,y:0}, aim:{x:0,y:0}};
+game.registry.set("sticks", sticks);
 setupDisplay(game.registry);
 const overlay = element("overlay");
 const hud = element("hud");
@@ -479,6 +481,8 @@ window.addEventListener("pagehide", () => {
 
 setupGamepad({
   held: padHeld,
+  sticks,
+  deadzone: () => game.registry.get("stickZone") ?? 0.2,
   status: element("gamepadStatus"),
   isPlaying: () => ready && menu === "playing",
   action: name => scene().action(name),

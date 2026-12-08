@@ -1,3 +1,4 @@
+import { travel, followAxis } from "../core/motion.mjs";
 import Phaser from "phaser";
 import {personProfile,bond,assignmentText,cycleJob,expeditionMultiplier} from "../core/people.mjs";
 import {socialStatus,socialDecision,recruitOptions,recruitContact,skillRank,personalGoal,claimPersonalGoal} from "../core/social.mjs";
@@ -386,6 +387,10 @@ export class GameScene extends Phaser.Scene {
   private lastAutosave = 0;
   private lastHud = -1;
   private actions = new Set<string>();
+  private velocity = { x: 0, y: 0 };
+  private stride = 0;
+  private cameraSite: string | null = null;
+  private cameraDt = 0;
   private moving = false;
   private sprinting = false;
   private visualClock = 0;
@@ -411,7 +416,7 @@ export class GameScene extends Phaser.Scene {
     buildHDWorldAtlas(this.textures);
     this.gfx = this.add.graphics();
     this.effects = this.add.graphics().setDepth(1000);
-    this.cameras.main.roundPixels = true;
+    this.cameras.main.roundPixels = false;
     this.lighting = new SceneLighting(
       document.querySelector<HTMLElement>("#game")!,
     );
@@ -428,6 +433,8 @@ export class GameScene extends Phaser.Scene {
       this.draw();
     };
     this.scale.on("resize", onResize);
+    this.registry.events.on("changedata-cameraZoom", onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.registry.events.off("changedata-cameraZoom", onResize));
     const refreshEffects = () => { this.lighting.invalidate(); this.draw(); };
     for (const key of ["lighting","weatherEffects","reducedMotion"]) this.registry.events.on("changedata-"+key, refreshEffects);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -470,7 +477,7 @@ export class GameScene extends Phaser.Scene {
         Math.min(this.scale.width / 1050, this.scale.height / 650),
         0.58,
         1.25,
-      ),
+      ) * (this.registry.get("cameraZoom") ?? 1),
     );
   }
 
@@ -488,6 +495,8 @@ export class GameScene extends Phaser.Scene {
     this.specialAttacks = new WeakMap();
     this.enemyAttackPose = new WeakMap();
     this.lastChapter = -1;
+    this.cameraSite = null;
+    this.stride = 0;
     this.torch = true;
     this.heading = Math.PI / 4;
     this.chargeAttack = new WeakMap();
@@ -524,6 +533,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   keysReset() {
+    this.velocity = { x: 0, y: 0 };
     this.actions.clear();
     this.aim = null;
     this.input.keyboard?.resetKeys();
@@ -1816,6 +1826,7 @@ export class GameScene extends Phaser.Scene {
     const p = s.player;
     const c = s.community;
     const dt = Math.min(delta / 1000, 0.05);
+    this.cameraDt = dt;
     const just = (key: string, action: string) =>
       Phaser.Input.Keyboard.JustDown(this.keys[key]) ||
       this.actions.has(action);
@@ -1898,8 +1909,9 @@ export class GameScene extends Phaser.Scene {
       this.keys[a].isDown ||
       this.keys[b].isDown ||
       !!touch?.has(b.toLowerCase()) || !!pad?.has(b.toLowerCase());
-    const east = Number(down("D", "RIGHT")) - Number(down("A", "LEFT"));
-    const south = Number(down("S", "DOWN")) - Number(down("W", "UP"));
+    const stick = this.registry.get("sticks")?.move;
+    const east = (Number(down("D", "RIGHT")) - Number(down("A", "LEFT"))) || stick?.x || 0;
+    const south = (Number(down("S", "DOWN")) - Number(down("W", "UP"))) || stick?.y || 0;
     const len = Math.hypot(east, south);
     const sprint =
       !s.vehicle.driving &&
@@ -1911,6 +1923,7 @@ export class GameScene extends Phaser.Scene {
     p.stamina = clamp(p.stamina + dt * (sprint ? -19 : 12), 0, energyCap);
     this.moving = false;
     if (just("V", "vehicle")) {
+      this.velocity = { x: 0, y: 0 };
       this.flash(toggleVehicle(s), 3800);
       this.updateHud();
     }
@@ -1949,23 +1962,25 @@ export class GameScene extends Phaser.Scene {
         this.game.events.emit("sound", "engine");
         this.lastFootstep = this.visualClock;
       }
-    } else if (len) {
+    } else if (len || Math.hypot(this.velocity.x,this.velocity.y) > 0.005) {
       if (east) this.facing = Math.sign(east);
       if (south) this.back = south < 0;
-      this.heading = Math.atan2(south - east, south + east);
+      if (len) this.heading = Math.atan2(south - east, south + east);
       const pos = s.inside ?? p;
       const previous = { ...pos };
       const speed =
         PLAYER_SPEED * expeditionMultiplier(survivor) *
         (sprint ? 1.5 : 1) *
         (1 - survivor.fatigue * 0.002 - survivor.infection * 0.001);
-      this.move(
-        pos,
-        (((east + south) * Math.SQRT1_2) / len) * speed * dt,
-        (((south - east) * Math.SQRT1_2) / len) * speed * dt,
-        this.obstacles(),
-      );
-      this.moving = distance(pos, previous) > 0.001;
+      const magnitude = Math.max(1, len);
+      const x = travel(this.velocity.x, (east + south) * Math.SQRT1_2 * speed / magnitude, dt);
+      const y = travel(this.velocity.y, (south - east) * Math.SQRT1_2 * speed / magnitude, dt);
+      this.move(pos, x.distance, y.distance, this.obstacles());
+      this.velocity.x = pos.x === previous.x ? 0 : x.velocity;
+      this.velocity.y = pos.y === previous.y ? 0 : y.velocity;
+      const walked = distance(pos, previous);
+      this.moving = walked > 0.0001;
+      this.stride += walked * 2.7;
       survivor.fatigue = clamp(
         survivor.fatigue + dt * (sprint ? 0.26 : 0.065),
         0,
@@ -2106,7 +2121,7 @@ export class GameScene extends Phaser.Scene {
     if (image.texture.key !== spec.key) image.setTexture(spec.key, frame).setScale(spec.scale);
     else image.setFrame(frame);
     return image
-      .setPosition(Math.round(x), Math.round(y))
+      .setPosition(x, y)
       .setDepth(this.artDepth(y))
       .setVisible(true);
   }
@@ -2310,6 +2325,7 @@ export class GameScene extends Phaser.Scene {
     const s = this.state;
     const site = s?.inside?.siteId ?? "";
     if (site !== this.visibleRoom) {
+      this.velocity = { x: 0, y: 0 };
       this.rooms
         .get(this.visibleRoom)
         ?.forEach((image) => image.setVisible(false));
@@ -2410,11 +2426,27 @@ export class GameScene extends Phaser.Scene {
         Math.abs(image.x - p.x) < (building ? 55 : 26);
       image.setAlpha(hidden ? 0.43 : 1);
     }
-    this.cameras.main.centerOn(Math.round(p.x), Math.round(foot - 80));
+    this.followPlayer(p.x, foot - 80, "outside");
     this.weather(p.x, p.y + originY);
     this.combatPixels(p.x, p.y + originY);
     this.drawImpacts(originY);
     this.paintLight();
+  }
+
+  private followPlayer(x: number, y: number, site: string) {
+    const camera = this.cameras.main;
+    if (this.cameraSite !== site) {
+      this.cameraSite = site;
+      camera.centerOn(x, y);
+      return;
+    }
+    const lead = this.reducedMotion ? 0 : 0.09;
+    const velocity = iso(this.velocity.x, this.velocity.y);
+    const rate = this.registry.get("cameraRate") ?? 12;
+    camera.centerOn(
+      followAxis(camera.scrollX + camera.width / 2, x + velocity.x * lead, this.cameraDt, rate, 3),
+      followAxis(camera.scrollY + camera.height / 2, y + velocity.y * lead, this.cameraDt, rate, 2),
+    );
   }
 
   private drawInterior(s: State) {
@@ -2444,7 +2476,7 @@ export class GameScene extends Phaser.Scene {
     this.combatPixels(p.x, p.y + offset);
     this.drawImpacts(offset);
     const center = iso(INTERIOR_W / 2, INTERIOR_H / 2);
-    this.cameras.main.centerOn(center.x, center.y + offset - 26);
+    this.followPlayer(center.x, center.y + offset - 26, inside.siteId);
     this.paintLight();
   }
 
@@ -2759,7 +2791,7 @@ export class GameScene extends Phaser.Scene {
       const moving = isPlayer
         ? this.moving
         : specialPhase==="ready" && !!actor.intent && actor.intent.until > this.state.time;
-      const phase = this.reducedMotion?0:Math.floor(this.visualClock * (actor.intent?.phase==="search"?5:9) + (isPlayer ? 0 : actor.position.x));
+      const phase = this.reducedMotion?0:isPlayer ? Math.floor(this.stride) : Math.floor(this.visualClock * (actor.intent?.phase==="search"?5:9) + (isPlayer ? 0 : actor.position.x));
       const destination = actor.intent?.destination;
       const back = isPlayer
         ? this.back
@@ -2792,7 +2824,7 @@ export class GameScene extends Phaser.Scene {
       const eyes=!isPlayer&&range<=8?eyeLevel({visible:hasLineOfSight(player,actor.position,blocked),range,shade,fog:climate.fog,rain:climate.rain,time:this.visualClock,seed:actor.position.x+actor.position.y,reduced:this.reducedMotion,lighting:lightLevel,dormant}):0;
       sprite
         .setFrame(eyeFrame(actor.palette,frame,eyes))
-        .setPosition(Math.round(at.x), Math.round(y))
+        .setPosition(at.x, y)
         .setDepth(this.artDepth(y))
         .setFlipX(flip)
         .setTint(isPlayer && this.hurtPulse > 0 ? 0xef9d8b : 0xffffff)
