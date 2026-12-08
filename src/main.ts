@@ -1,3 +1,4 @@
+import { setupBindings } from "./ui/bindings";
 import { setupGameplaySettings } from "./ui/gameplaySettings";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -392,13 +393,23 @@ for (const choice of ["quiet", "loud"]) {
     scene().finishFieldEvent(pendingFieldEvent, choice === "loud");
   });
 }
+const requestChoice=element<HTMLDialogElement>("request-choice");
+game.events.on("request-choice",(text:string,options:string[])=>{
+  touch.clear();
+  element("request-detail").textContent=text;
+  element("request-first").textContent=options[0];
+  element("request-second").textContent=options[1];
+  requestChoice.showModal();
+});
+for(const [index,id] of ["request-first","request-second"].entries())
+  element(id).addEventListener("click",()=>{requestChoice.close();scene().requestInteraction(index);});
 const briefing = element<HTMLDialogElement>("briefing");
 game.events.on("briefing", () => { touch.clear(); briefing.showModal(); });
 for (const choice of ["carry","leave"]) element("brief-"+choice).addEventListener("click", () => {
   if (scene().finishBriefing(choice === "carry")) briefing.close();
   else element("brief-carry").textContent = "Sin espacio o sin existencias · puedes reservarla";
 });
-for (const panel of [notebook, radio, act2, act3, act4, act5, fieldEvent, briefing]) {
+for (const panel of [notebook, radio, act2, act3, act4, act5, fieldEvent, briefing, requestChoice]) {
   panel.querySelector("[data-close]")!.addEventListener("click", () => {
     panel.close();
     scene().closePanel();
@@ -447,6 +458,9 @@ element("isolateValley").addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if(menu==="playing" && event.key==="Escape" && !event.repeat && !document.querySelector("dialog[open]")) {
+    event.preventDefault(); scene().pause(); return;
+  }
   if (
     menu === "playing" &&
     !notebook.open &&
@@ -489,6 +503,12 @@ window.addEventListener("pagehide", () => {
 
 window.addEventListener("keydown", () => game.registry.set("lastInput","keyboard"));
 window.addEventListener("pointerdown", event => game.registry.set("lastInput",event.pointerType==="touch" ? "touch" : "keyboard"));
+game.events.on("rumble",(strength:number)=>{
+  const pad=Array.from(navigator.getGamepads?.() ?? []).find(p=>p?.connected && p.mapping==="standard");
+  pad?.vibrationActuator?.playEffect("dual-rumble",{duration:65,weakMagnitude:strength,strongMagnitude:strength/2})?.catch(()=>{});
+});
+const bindings=setupBindings(()=>ready && menu==="playing" && !document.querySelector("dialog[open]"),name=>scene().action(name));
+game.registry.set("bindings",bindings);
 setupGamepad({
   held: padHeld,
   sticks,

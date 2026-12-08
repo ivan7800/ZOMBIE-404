@@ -1,3 +1,6 @@
+import { pace,fieldReports,epilogues } from "../core/pacing.mjs";
+import { requests,activeRequest,availability,takeRequest,atRequest,interactRequest,requestPoint } from "../core/requests.mjs";
+import { traceMiss } from "../core/ballistics.mjs";
 import { lesson } from "../core/lessons.mjs";
 import { paintMinimap } from "../ui/minimap";
 import { destination } from "../core/guidance.mjs";
@@ -153,8 +156,10 @@ type Survivor = {
   inventory: { capacity: number; items: Record<string, number> };
 };
 type State = {
+  requests: {active:string|null,step:number,completed:Record<string,number>};
   lessons?: string[];
   briefing?: string;
+  reports?: string[];
   knownSites?: string[];
   waypoint?: string | null;
   version: number;
@@ -384,6 +389,8 @@ export class GameScene extends Phaser.Scene {
   private hordeCooldown=new WeakMap<Zombie,number>();
   private nextHordeSignalAt=0;
   private heardAt: Position | null = null;
+  private meleeWindup = 0;
+  private hitUntil = new WeakMap<Zombie,number>();
   private attackCd = 0;
   private aim: Position | null = null;
   private shotDirection = 0;
@@ -394,6 +401,10 @@ export class GameScene extends Phaser.Scene {
   private lastAutosave = 0;
   private lastHud = -1;
   private actions = new Set<string>();
+  private lastContact = -100;
+  private nextReport = 0;
+  private birdFlight: {x:number,y:number,time:number} | null = null;
+  private hornReady = 0;
   private routeKey = "";
   private route: Position[] | null = null;
   private pointerAim: Position | null = null;
@@ -498,6 +509,10 @@ export class GameScene extends Phaser.Scene {
     this.cameraSite = null;
     this.routeKey = "";
     this.route = null;
+    this.lastContact = -100;
+    this.nextReport = this.state.time+32;
+    this.hornReady=0; this.birdFlight=null;
+    this.state.reports=Array.isArray(this.state.reports) ? this.state.reports.filter(id=>fieldReports.some(r=>r.id===id)) : [];
     this.state.lessons = Array.isArray(this.state.lessons) ? this.state.lessons.filter(id=>typeof id==="string").slice(0,20) : [];
     this.state.knownSites = Array.isArray(this.state.knownSites)
       ? this.state.knownSites.filter(id => id === "car" || SITES.some(site => site.id === id)) : [];
@@ -540,8 +555,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   keysReset() {
+    this.registry?.get("bindings")?.reset();
     this.velocity = { x: 0, y: 0 };
     this.actions.clear();
+    this.meleeWindup = 0;
     this.aim = this.pointerAim = null;
     this.aimSource = "auto";
     this.input.keyboard?.resetKeys();
@@ -630,9 +647,24 @@ export class GameScene extends Phaser.Scene {
     }
     let nearest = 8;
     for (const enemy of this.enemies()) {
-      if (enemy.alive) nearest = Math.min(nearest, distance(position, enemy));
+      if (!enemy.alive) continue;
+      const gap=distance(position,enemy);
+      if(gap<nearest && hasLineOfSight(position,enemy,this.obstacles())) nearest=gap;
     }
-    this.game.events.emit("tension", (8 - nearest) / 8);
+    if (nearest<4) this.lastContact=s.time;
+    const rhythm=pace(s.time,this.lastContact,nearest,s,this.noise,weather.name);
+    const pressure=rhythm==="recuperación" ? 0 : (8-nearest)/8;
+    this.game.events.emit("tension",pressure);
+    if(s.time>=this.nextReport && (rhythm==="calma" || rhythm==="inquietud") && !s.inside && !s.requests.active) {
+      this.nextReport=s.time+90;
+      const report=fieldReports.find(r=>r.fits(s) && !s.reports!.includes(r.id) &&
+        !Object.prototype.hasOwnProperty.call(s.requests.completed,r.id));
+      if(report) {
+        s.reports!.push(report.id); s.community.logs.push("Radio · "+report.message);
+        this.flash(report.message+" · Cuaderno → Encargos",5500);
+        this.game.events.emit("sound","radio");
+      }
+    }
     if (s.mode === "campaign") {
       const chapter =
         s.campaign.act5 !== "locked"
@@ -671,6 +703,7 @@ export class GameScene extends Phaser.Scene {
     document.querySelector("#objective")!.textContent = s.inside
       ? "E para saquear. Regresa a la puerta para salir."
       : currentObjective(s);
+    if (activeRequest(s) && !s.waypoint) document.querySelector("#objective")!.textContent=activeRequest(s)!.title;
     const roomSign=document.querySelector<HTMLElement>("#roomSign");
     if(roomSign){const detail=s.inside?roomDetails(s.inside.siteId):null;roomSign.hidden=!detail;roomSign.textContent=detail?.sign??"";roomSign.title=detail?.note??"";}
     const event = this.nearFieldEvent();
@@ -708,12 +741,13 @@ export class GameScene extends Phaser.Scene {
 
   private lessonText(nearThreat=false) {
     const device = this.registry.get("lastInput") ?? (this.game.device?.input.touch && !this.game.device.os.desktop ? "touch" : "keyboard");
-    return lesson(this.state,device,this.isAtBase(),nearThreat);
+    return lesson(this.state,device,this.isAtBase(),nearThreat,this.registry.get("bindings")?.label);
   }
 
   private goal() {
     const s = this.state;
     const manual = s.waypoint === "base" ? {...BASE,name:"Can Lluc"} : SITES.find(site=>site.id === s.waypoint);
+    if (!manual && activeRequest(s)) return requestPoint(s)!;
     return destination(s, activeGoalStage(s), manual ? {...manual,action:"Destino marcado"} : null);
   }
 
@@ -746,7 +780,7 @@ export class GameScene extends Phaser.Scene {
 
   private useLabel() {
     if (this.game.device?.input.touch && !this.game.device.os.desktop) return "Usar";
-    return this.registry.get("padHeld") && this.registry.get("lastInput") === "pad" ? "A" : "E";
+    return this.registry.get("lastInput")==="pad" ? "A" : this.registry.get("bindings")?.label("interact") ?? "E";
   }
 
   private drawRoute(offset: number) {
@@ -872,6 +906,7 @@ export class GameScene extends Phaser.Scene {
       if(changed!==special)this.specialAttacks.set(target,changed);
     }
     if(target.role==="sleeper")target.awake=true;
+    this.hitUntil.set(target,now+0.15);
     this.impact(target, "blood");
     if (target.hp > 0) {
       target.attackCooldown = Math.max(target.attackCooldown, stun);
@@ -998,6 +1033,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.learn("fight");
+    if(fire && !s.inside && s.player.y>16 && (!this.birdFlight || s.time-this.birdFlight.time>14))
+      this.birdFlight={...s.player,time:s.time};
     if (fire) active.loaded -= weapon.cost;
     else s.player.stamina -= 10;
     this.attackCd = fire ? weapon.delay : 0.52;
@@ -1033,8 +1070,12 @@ export class GameScene extends Phaser.Scene {
         : aim!;
       this.heading = Math.atan2(delta.y, delta.x);
     }
-    this.shotTrail =
-      fire && direction ? { from: { ...origin }, to: { ...direction } } : null;
+    this.shotTrail = fire ? {
+      from: {...origin},
+      to: direction ? {...direction} : traceMiss(origin, aim ?? {x:Math.cos(this.heading),y:Math.sin(this.heading)}, weapon.range, blocked)
+    } : null;
+    if (hits.length && this.registry.get("rumble") && this.registry.get("lastInput")==="pad")
+      this.game.events.emit("rumble",fire ? .18 : .28);
     this.shotDirection = fire ? this.facing : 0;
     this.game.events.emit("sound", fire ? weapon.sound : "melee");
     let kills = 0;
@@ -1091,10 +1132,29 @@ export class GameScene extends Phaser.Scene {
     this.updateHud();
   }
 
+  requestInteraction(option?:number) {
+    const s=this.state,pos=s.inside??s.player;
+    const visible=(a:Position,b:Position)=>hasLineOfSight(a,b,this.obstacles());
+    const threat=this.enemies().some(z=>z.alive && distance(z,pos)<3.5 && visible(z,pos));
+    const result=interactRequest(s,{visible,threat,noise:this.noise},option);
+    if(result.choose) {
+      this.keysReset();
+      this.game.events.emit("request-choice",result.text,result.choose);
+    } else {
+      this.flash(result.text ?? "",4100);
+      if(result.ok) this.persist(false);
+      this.updateHud();
+    }
+  }
+
   private interact() {
     const s = this.state;
     if (s.vehicle.driving) {
       this.flash("Baja del coche para interactuar.");
+      return;
+    }
+    if (!s.waypoint && atRequest(s,(a:Position,b:Position)=>hasLineOfSight(a,b,this.obstacles()))) {
+      this.requestInteraction();
       return;
     }
     if (s.inside) {
@@ -1388,7 +1448,8 @@ export class GameScene extends Phaser.Scene {
     this.closePanel();
     this.persist(false);
     this.running = false;
-    this.game.events.emit("show-overlay", ending.result, "complete");
+    this.game.events.emit("show-overlay", ending.result+" "+epilogues[ending.ending as keyof typeof epilogues]+
+      (s.briefing==="leave" ? " En la mesa de la enfermería aún está la venda que guardaste para Joan." : ""), "complete");
   }
 
   private deposit() {
@@ -1614,6 +1675,22 @@ export class GameScene extends Phaser.Scene {
           },
         ],
       };
+    if (tab==="requests") {
+      const q=activeRequest(s);
+      const completed=s.requests.completed;
+      const available=requests.filter(item=>availability(s,item) && !Object.prototype.hasOwnProperty.call(completed,item.id));
+      return {
+        summary: q ? q.reason : "Escucha a la comunidad y elige una expedición. Los encargos son opcionales.",
+        rows: q ? [
+          {category:"Encargo activo",title:q.title,detail:this.goal().name+" · "+this.goal().action},
+          ...q.steps.slice(0,s.requests.step).map((step:{text:string})=>({title:"Pista",detail:step.text})),
+          {title:"Dejar el encargo",detail:"Podrás volver a iniciarlo. Los materiales ya utilizados quedan gastados.",action:"request:leave",button:"Abandonar"}
+        ] : [
+          ...available.sort((a,b)=>Number(s.reports?.includes(b.id))-Number(s.reports?.includes(a.id))).map(item=>({category:s.reports?.includes(item.id)?"Recibidos por radio":"Disponibles",title:item.title,detail:item.caller+" · "+item.reason,action:"request:"+item.id,button:"Seguir"})),
+          ...requests.filter(item=>Object.prototype.hasOwnProperty.call(completed,item.id)).map(item=>({category:"Resueltos",title:item.title,detail:item.options[completed[item.id]].label}))
+        ]
+      };
+    }
     if (tab === "map")
       return {
         summary: `Posición exterior ${s.player.x.toFixed(1)}, ${s.player.y.toFixed(1)} · Verde: puertas. Ámbar: objetivo. Cobre: botín. Azul: coche. Celeste: hallazgos.`,
@@ -1658,6 +1735,13 @@ export class GameScene extends Phaser.Scene {
   notebookAction(action: string) {
     const [name, id] = action.split(":");
     let message = "";
+    if(name==="request") {
+      const r=this.state.requests;
+      if(id==="leave") { r.active=null; r.step=0; }
+      else if(!takeRequest(this.state,id)) return "Encargo no disponible.";
+      this.state.waypoint=null;this.updateHud();this.persist(false);
+      return id==="leave" ? "Has dejado el encargo." : "Ruta del encargo marcada.";
+    }
     if (name === "lessons") { this.state.lessons=[]; this.updateHud(); this.persist(false); return this.lessonText() || currentObjective(this.state); }
     if (name === "waypoint") {
       this.state.waypoint = id === "clear" ? null : id;
@@ -1971,7 +2055,7 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     this.cameraDt = dt;
     const just = (key: string, action: string) =>
-      Phaser.Input.Keyboard.JustDown(this.keys[key]) ||
+      (!this.registry.get("bindings") && Phaser.Input.Keyboard.JustDown(this.keys[key])) ||
       this.actions.has(action);
     if (just("ESC", "pause")) {
       this.pause();
@@ -2050,8 +2134,7 @@ export class GameScene extends Phaser.Scene {
     const touch = this.registry.get("touch") as Set<string> | undefined;
     const pad = this.registry.get("padHeld") as Set<string> | undefined;
     const down = (a: string, b: string) =>
-      this.keys[a].isDown ||
-      this.keys[b].isDown ||
+      (this.registry.get("bindings")?.held.has(b.toLowerCase()) ?? (this.keys[a].isDown || this.keys[b].isDown)) ||
       !!touch?.has(b.toLowerCase()) || !!pad?.has(b.toLowerCase());
     const stick = this.registry.get("sticks")?.move;
     const east = (Number(down("D", "RIGHT")) - Number(down("A", "LEFT"))) || stick?.x || 0;
@@ -2060,7 +2143,7 @@ export class GameScene extends Phaser.Scene {
     const sprint =
       !s.vehicle.driving &&
       len > 0 &&
-      (this.keys.SHIFT.isDown || touch?.has("sprint") || pad?.has("sprint")) &&
+      ((this.registry.get("bindings")?.held.has("sprint") ?? this.keys.SHIFT.isDown) || touch?.has("sprint") || pad?.has("sprint")) &&
       p.stamina > 8;
     this.sprinting=!!sprint;
     const energyCap = 100 - survivor.fatigue * 0.45;
@@ -2068,10 +2151,14 @@ export class GameScene extends Phaser.Scene {
     this.moving = false;
     if (just("V", "vehicle")) {
       this.velocity = { x: 0, y: 0 };
-      this.flash(toggleVehicle(s), 3800);
+      this.flash(toggleVehicle(s,this.blocked), 3800);
       this.updateHud();
     }
     if (s.vehicle.driving) {
+      if(just("G","shoot") && s.time>=this.hornReady) {
+        this.hornReady=s.time+1.6; this.noise=13; this.heardAt={x:p.x,y:p.y};
+        this.game.events.emit("sound","horn"); this.flash("Claxon · los infectados cercanos pueden oírlo.",1400);
+      }
       const v = s.vehicle;
       if (stepVehicle(v, -south, east, dt, this.blocked)) {
         this.flash("Colisión · carrocería dañada.");
@@ -2151,8 +2238,15 @@ export class GameScene extends Phaser.Scene {
     }
     if (just("C", "weapon")) this.cycleWeapon();
     if (!s.vehicle.driving && just("X", "charge")) this.useCharge();
-    if (!s.vehicle.driving && just("SPACE", "attack")) this.attack(false);
-    if (!s.vehicle.driving && (just("G", "shoot") || this.actions.has("direct-shot"))) {
+    if (s.vehicle.driving) this.meleeWindup = 0;
+    if (this.meleeWindup > 0) {
+      this.meleeWindup = Math.max(0,this.meleeWindup-dt);
+      if (!this.meleeWindup) this.attack(false);
+    } else if (!s.vehicle.driving && just("SPACE", "attack") && this.attackCd <= 0) {
+      if(p.stamina < 10) this.flash("Recupera el aliento.");
+      else this.meleeWindup = .09;
+    }
+    if (!s.vehicle.driving && !this.meleeWindup && (just("G", "shoot") || this.actions.has("direct-shot"))) {
       this.aimVector();
       this.attack(true);
     }
@@ -2561,7 +2655,19 @@ export class GameScene extends Phaser.Scene {
     const angle = s.vehicle.angle;
     const frame = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
     this.art("car", `car:${frame}`, car.x, car.y + originY);
+    this.drawHousehold();
     this.drawRoute(originY);
+    if(this.birdFlight && !this.reducedMotion) {
+      const t=s.time-this.birdFlight.time;
+      if(t<2.8) {
+        const at=iso(this.birdFlight.x,this.birdFlight.y);
+        for(let i=0;i<5;i++){
+          const x=at.x+45+i*13+t*(40+i*4),y=at.y+originY-60-i*7-t*45;
+          const wing=Math.sin(t*12+i)*3;this.effects.lineStyle(2,0x29302c,.85);
+          this.effects.lineBetween(x-5,y+wing,x,y);this.effects.lineBetween(x,y,x+5,y+wing);
+        }
+      }
+    }
     this.drawActors(this.gfx, s.player, s.zombies, originY);
     const p = iso(s.player.x, s.player.y);
     const foot = p.y + originY;
@@ -2596,6 +2702,23 @@ export class GameScene extends Phaser.Scene {
       followAxis(camera.scrollX + camera.width / 2, x + velocity.x * lead, this.cameraDt, rate, 3),
       followAxis(camera.scrollY + camera.height / 2, y + velocity.y * lead, this.cameraDt, rate, 2),
     );
+  }
+
+  private drawHousehold() {
+    const s=this.state, active=activeSurvivor(s);
+    if(distance(s.player,BASE)>13) return;
+    const anchors=[[11.7,11.4],[11.2,12.05],[12.15,10.95],[12.8,11.3],[10.45,12.3],[10.8,13.4],[13.2,10.5]];
+    for (const [i,person] of s.community.survivors.entries()) {
+      if(!person.alive || person.id===active.id) continue;
+      const [x,y]=anchors[i%anchors.length],at=iso(x,y),key="home:"+person.id;
+      let sprite=this.sprites.get(key);
+      if(!sprite) {
+        sprite=this.add.image(0,0,this.actorTexture).setOrigin(.5,.91).setScale(ACTOR_SCALE);
+        this.sprites.set(key,sprite);
+      }
+      sprite.setFrame(person.id+":"+(i%2 ? 0 : 3)).setPosition(at.x,at.y+originY)
+        .setDepth(this.artDepth(at.y+originY)).setVisible(true);
+    }
   }
 
   private drawInterior(s: State) {
@@ -2830,6 +2953,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private combatPixels(x: number, y: number) {
+    if(this.meleeWindup>0) {
+      this.effects.lineStyle(2,0xe9ce95,.75);
+      this.effects.strokeEllipse(x,y+3,28+this.meleeWindup*90,10);
+    }
+    if(this.shotTrail && this.attackPulse>0 && !this.reducedMotion) {
+      const t=.22-this.attackPulse,side=this.facing;
+      this.effects.fillStyle(0xc7a767,.85);
+      this.effects.fillRect(x-side*(8+t*56),y-23-85*t+420*t*t,3,2);
+    }
     if (this.shotTrail && this.attackPulse > 0.1 && !this.reducedMotion) {
       const from = iso(this.shotTrail.from.x, this.shotTrail.from.y);
       const to = iso(this.shotTrail.to.x, this.shotTrail.to.y);
@@ -2842,7 +2974,7 @@ export class GameScene extends Phaser.Scene {
         to.y + offset - 20,
       );
     }
-    if (this.attackPulse > 0 && !this.reducedMotion) {
+    if (this.attackPulse > 0 && !this.reducedMotion && this.registry.get("flashes")!==false) {
       this.effects.fillStyle(0xf2c787, Math.min(1, this.attackPulse * 2));
       if (this.shotDirection) {
         const side = this.shotDirection;
@@ -2978,7 +3110,7 @@ export class GameScene extends Phaser.Scene {
         .setPosition(at.x, y)
         .setDepth(this.artDepth(y))
         .setFlipX(flip)
-        .setTint(isPlayer && this.hurtPulse > 0 ? 0xef9d8b : 0xffffff)
+        .setTint(isPlayer && this.hurtPulse > 0 || !isPlayer && (this.hitUntil.get(actor.position as Zombie)??0)>this.state.time ? 0xef9d8b : 0xffffff)
         .setVisible(true);
     }
   }

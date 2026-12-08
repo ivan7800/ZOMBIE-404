@@ -122,6 +122,12 @@ try {
   await wait(()=>evaluate("!document.querySelector('#hud').hidden"),"new game");
   await sleep(500);
   await capture("02-can-lluc");
+  const useKey={key:"e",code:"KeyE",windowsVirtualKeyCode:69,nativeVirtualKeyCode:69};
+  await send("Input.dispatchKeyEvent",{type:"keyDown",...useKey});
+  await send("Input.dispatchKeyEvent",{type:"keyUp",...useKey});
+  await wait(()=>evaluate("document.querySelector('#briefing').open"),"short interaction opens briefing");
+  await click("brief-leave");
+  await wait(()=>evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).briefing==='leave'"),"briefing choice saved");
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause");
   const saved=await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2'))");
@@ -305,7 +311,7 @@ try {
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"elite pause");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('zombie404-save-v2')).interiors.fabrica.zombies[0].role"),"patient_zero");
   // Notebook assignment in the real UI.
-  await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
+  await evaluate("(()=>{const k='zombie404-save-v2';const s="+JSON.stringify(saved)+";s.inside=null;s.player.x=12;s.player.y=12;s.vehicle.driving=false;s.zombies=[];s.community.facilities.garden=1;s.community.active=0;s.community.survivors[1].job='rest';localStorage.setItem(k,JSON.stringify(s));})()");
   await send("Page.reload");
   await wait(ready,"community fixture reload");
   await click("continueGame");
@@ -323,6 +329,9 @@ try {
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } catch(error) {
+  if(ws && !closed) {
+    try {console.error("Page at failure",await evaluate("({overlay:document.querySelector('#overlay')?.className,dialog:document.querySelector('dialog[open]')?.id,place:document.querySelector('#place')?.textContent,message:document.querySelector('#message')?.textContent,focused:document.hasFocus()})"),errors);} catch {}
+  }
   if(chromeStderr)console.error("Chrome stderr (tail):",chromeStderr);
   throw error;
 } finally {

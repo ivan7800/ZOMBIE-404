@@ -87,7 +87,7 @@
       <div id="overlay" class="show">
         <section class="panel" aria-labelledby="game-title">
           <div class="eyebrow">VALLÈS ORIENTAL / NOVIEMBRE DE 1998</div>
-          <div class="edition-stamp" aria-label="Edición en desarrollo">ARCHIVO 404 <span>· TIERRA MUERTA REBORN</span></div>
+          <div class="edition-stamp" aria-label="Edición en desarrollo">GAMEPLAY REBORN <span>· 0.20.0-RC.1</span></div>
           <h1 id="game-title">ZOMBIE<span>–404</span></h1>
           <div class="subtitle" id="game-subtitle">TIERRA MUERTA</div>
           <p id="intro">
@@ -134,10 +134,13 @@
               <label><input type="checkbox" checked data-pref="miniVisible"> Minimapa</label>
               <label><input type="checkbox" checked data-pref="tutorial"> Tutorial contextual</label>
               <label><input type="checkbox" checked data-pref="aimAssist"> Asistencia al apuntar</label>
+              <label><input type="checkbox" checked data-pref="flashes"> Destellos de combate</label>
+              <label><input type="checkbox" data-pref="rumble"> Vibración de impactos</label>
               <label>Tamaño de retícula <input type="range" min="5" max="18" value="9" data-pref="aimSize"></label>
               <label>Retícula <select data-pref="aimColor"><option value="ivory">Marfil</option><option value="amber">Ámbar</option><option value="cyan">Cian</option></select></label>
             </div>
           </details>
+          <details class="display-settings"><summary>Reasignar teclado</summary><div id="bindings" class="display-grid"></div></details>
           <details class="display-settings gamepad-settings">
             <summary>Controles de mando</summary>
             <p>Stick izquierdo / cruceta: movimiento · A: usar · B: coche · X: recargar · Y: arma · LB: correr · RB: golpear · LT: carga · RT: disparo asistido · L3: vendar · R3: linterna · View: cuaderno · Menu: pausa.</p>
@@ -224,6 +227,10 @@
         </section>
       </div>
 
+      <dialog id="request-choice" aria-labelledby="request-title">
+        <h2 id="request-title">Parte de campo</h2><p id="request-detail"></p>
+        <button id="request-first"></button><button id="request-second" class="secondary"></button><button data-close class="secondary">Decidir después</button>
+      </dialog>
       <dialog id="briefing" aria-labelledby="briefing-title">
         <p>CAN LLUC · OTOÑO DE 1998</p>
         <h2 id="briefing-title">El silencio de Can Lluc</h2>
@@ -256,6 +263,7 @@
           <button data-tab="base" type="button">Refugio</button>
           <button data-tab="vehicle" type="button">Coche</button>
           <button data-tab="map" type="button">Mapa</button>
+          <button data-tab="requests" type="button">Encargos</button>
           <button data-tab="journal" type="button">Diario</button>
         </nav>
         <p id="notebookSummary"></p>

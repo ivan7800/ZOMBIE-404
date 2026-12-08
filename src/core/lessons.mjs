@@ -3,8 +3,12 @@ const controls = {
   pad:{move:'stick izquierdo',use:'A',bag:'Vista',lamp:'stick derecho pulsado',hit:'RB',aim:'stick derecho',shoot:'RT',heal:'stick izquierdo pulsado',reload:'X',map:'Vista → Mapa'},
   touch:{move:'flechas táctiles',use:'Usar',bag:'Cuaderno',lamp:'Linterna',hit:'Golpear',aim:'toca el objetivo',shoot:'Disparar',heal:'Vendar',reload:'Recargar',map:'Cuaderno → Mapa'}
 };
-export function lesson(s,input,atBase,nearThreat) {
-  const c=controls[input] ?? controls.keyboard;
+export function lesson(s,input,atBase,nearThreat, binding) {
+  const c={...(controls[input] ?? controls.keyboard)};
+  if(input==="keyboard" && binding) {
+    c.use=binding("interact");c.move=[binding("up"),binding("left"),binding("down"),binding("right")].join("")+" o flechas";
+    c.hit=binding("attack");c.heal=binding("heal");c.lamp=binding("lamp");c.reload=binding("reload");
+  }
   const seen=new Set(s.lessons);
   const active=s.community.survivors[s.community.active];
   if(s.mode!=='campaign') return '';
