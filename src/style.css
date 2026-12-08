@@ -747,3 +747,8 @@ dialog {
 #threatStatus{font-size:.62rem;letter-spacing:.065em;margin-top:.25rem;color:#c3cdb5;line-height:1.35} #threatStatus[data-noise="MEDIO"]{color:#e2bf7b} #threatStatus[data-noise="ALTO"]{color:#f0a887} @media(max-width:600px){#threatStatus{font-size:.55rem;letter-spacing:.025em}}
 
 #eliteStatus{font-size:.67rem;font-weight:bold;letter-spacing:.035em;margin-top:.3rem;color:#e3cda4;background:#302c25;border-left:3px solid #a68a62;padding:.3rem .4rem}#eliteStatus[data-phase="windup"]{color:#ffce93;border-color:#e0a261}#eliteStatus[data-phase="recovery"]{color:#c2d7b2;border-color:#85b692}
+
+#bearing {color:#ffd68b;font-weight:bold;margin-top:.3rem}
+#lesson {border-top:1px solid #67654e;padding-top:.45rem;margin-top:.45rem;color:#dde8d3;line-height:1.4;max-width:37ch}
+#miniMap {position:absolute;width:100px;height:100px;right:16px;bottom:72px;border:1px solid #afa481;opacity:.91}
+@media (pointer:coarse),(max-width:700px) {#miniMap {width:64px;height:64px;right:8px;top:125px;bottom:auto} #lesson {font-size:.67rem}}

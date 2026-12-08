@@ -1,3 +1,4 @@
+import { setupGameplaySettings } from "./ui/gameplaySettings";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import Phaser from "phaser";
@@ -38,6 +39,7 @@ game.registry.set("padHeld", padHeld);
 const sticks = {move:{x:0,y:0}, aim:{x:0,y:0}};
 game.registry.set("sticks", sticks);
 setupDisplay(game.registry);
+setupGameplaySettings(game.registry);
 const overlay = element("overlay");
 const hud = element("hud");
 const intro = element("intro");
@@ -390,7 +392,13 @@ for (const choice of ["quiet", "loud"]) {
     scene().finishFieldEvent(pendingFieldEvent, choice === "loud");
   });
 }
-for (const panel of [notebook, radio, act2, act3, act4, act5, fieldEvent]) {
+const briefing = element<HTMLDialogElement>("briefing");
+game.events.on("briefing", () => { touch.clear(); briefing.showModal(); });
+for (const choice of ["carry","leave"]) element("brief-"+choice).addEventListener("click", () => {
+  if (scene().finishBriefing(choice === "carry")) briefing.close();
+  else element("brief-carry").textContent = "Sin espacio o sin existencias · puedes reservarla";
+});
+for (const panel of [notebook, radio, act2, act3, act4, act5, fieldEvent, briefing]) {
   panel.querySelector("[data-close]")!.addEventListener("click", () => {
     panel.close();
     scene().closePanel();
@@ -447,7 +455,7 @@ window.addEventListener("keydown", (event) => {
     !act3.open &&
     !act4.open &&
     !act5.open &&
-    !fieldEvent.open &&
+    !fieldEvent.open && !briefing.open &&
     ["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(
       event.key,
     )
@@ -479,13 +487,15 @@ window.addEventListener("pagehide", () => {
   if (ready && menu === "playing") scene().persist(false);
 });
 
+window.addEventListener("keydown", () => game.registry.set("lastInput","keyboard"));
+window.addEventListener("pointerdown", event => game.registry.set("lastInput",event.pointerType==="touch" ? "touch" : "keyboard"));
 setupGamepad({
   held: padHeld,
   sticks,
   deadzone: () => game.registry.get("stickZone") ?? 0.2,
   status: element("gamepadStatus"),
   isPlaying: () => ready && menu === "playing",
-  action: name => scene().action(name),
+  action: name => { game.registry.set("lastInput","pad"); scene().action(name); },
   menuRoot: () => document.querySelector<HTMLElement>("dialog[open]") ?? (menu !== "playing" ? overlay : null),
   back: () => {
     const panel = document.querySelector<HTMLDialogElement>("dialog[open]");

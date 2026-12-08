@@ -1,3 +1,6 @@
+import { lesson } from "../core/lessons.mjs";
+import { paintMinimap } from "../ui/minimap";
+import { destination } from "../core/guidance.mjs";
 import { travel, followAxis } from "../core/motion.mjs";
 import Phaser from "phaser";
 import {personProfile,bond,assignmentText,cycleJob,expeditionMultiplier} from "../core/people.mjs";
@@ -48,7 +51,7 @@ import {
   inventoryWeight,
   consumeItem,
   hasLineOfSight,
-  nextStep,
+  nextStep, gridRoute,
 } from "../core/survival.mjs";
 import {
   BASE,
@@ -150,6 +153,10 @@ type Survivor = {
   inventory: { capacity: number; items: Record<string, number> };
 };
 type State = {
+  lessons?: string[];
+  briefing?: string;
+  knownSites?: string[];
+  waypoint?: string | null;
   version: number;
   mode: "campaign" | "free";
   difficulty: Difficulty;
@@ -387,6 +394,10 @@ export class GameScene extends Phaser.Scene {
   private lastAutosave = 0;
   private lastHud = -1;
   private actions = new Set<string>();
+  private routeKey = "";
+  private route: Position[] | null = null;
+  private pointerAim: Position | null = null;
+  private aimSource: "pad" | "pointer" | "auto" = "auto";
   private velocity = { x: 0, y: 0 };
   private stride = 0;
   private cameraSite: string | null = null;
@@ -443,27 +454,16 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.scale.off("resize", onResize),
     );
+    const trackPointer = (pointer: Phaser.Input.Pointer) => {
+      if (!this.running || this.panelOpen) return;
+      this.aimSource = "pointer";
+      this.pointerAim = {x:pointer.x, y:pointer.y};
+    };
+    this.input.on("pointermove", trackPointer);
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (
-        !pointer.wasTouch &&
-        pointer.leftButtonDown() &&
-        pointer.downElement instanceof HTMLCanvasElement &&
-        this.running &&
-        !this.panelOpen
-      ) {
-        const origin = this.state.inside ?? this.state.player;
-        const screen = iso(origin.x, origin.y);
-        const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-        const horizontal = (world.x - screen.x) / TILE_W;
-        const vertical =
-          (world.y -
-            screen.y -
-            (this.state.inside ? roomOriginY : originY) +
-            24) /
-          TILE_H;
-        this.aim = { x: vertical + horizontal, y: vertical - horizontal };
-        this.actions.add("shoot");
-      }
+      if (!this.running || this.panelOpen || !(pointer.downElement instanceof HTMLCanvasElement)) return;
+      trackPointer(pointer);
+      if (pointer.leftButtonDown() || pointer.wasTouch) this.actions.add("direct-shot");
     });
     this.adjustZoom();
     this.buildTerrain(world.walls);
@@ -496,6 +496,13 @@ export class GameScene extends Phaser.Scene {
     this.enemyAttackPose = new WeakMap();
     this.lastChapter = -1;
     this.cameraSite = null;
+    this.routeKey = "";
+    this.route = null;
+    this.state.lessons = Array.isArray(this.state.lessons) ? this.state.lessons.filter(id=>typeof id==="string").slice(0,20) : [];
+    this.state.knownSites = Array.isArray(this.state.knownSites)
+      ? this.state.knownSites.filter(id => id === "car" || SITES.some(site => site.id === id)) : [];
+    this.state.waypoint = this.state.waypoint === "base" || SITES.some(site => site.id === this.state.waypoint)
+      ? this.state.waypoint : null;
     this.stride = 0;
     this.torch = true;
     this.heading = Math.PI / 4;
@@ -523,7 +530,7 @@ export class GameScene extends Phaser.Scene {
     this.flash(
       loaded
         ? "Partida recuperada."
-        : "Prepara la mochila en la masía. Abre el cuaderno para orientarte.",
+        : this.state.mode === "campaign" ? "Pau: «Aina, acércate. Han vuelto a contar hasta tres.»" : "Explora el valle y protege Can Lluc.",
       4200,
     );
     this.persist(false);
@@ -535,7 +542,8 @@ export class GameScene extends Phaser.Scene {
   keysReset() {
     this.velocity = { x: 0, y: 0 };
     this.actions.clear();
-    this.aim = null;
+    this.aim = this.pointerAim = null;
+    this.aimSource = "auto";
     this.input.keyboard?.resetKeys();
   }
 
@@ -670,17 +678,128 @@ export class GameScene extends Phaser.Scene {
       document
         .querySelector("#objective")!
         .append(document.createElement("br"), `${event.name} · Usar`);
-    const goal = locations.find((loc) => loc.stage === activeGoalStage(s));
-    if (goal && !s.inside) {
-      const meters = Math.round(distance(p, goal) * 10);
-      const label =
-        meters < 20 && hasLineOfSight(p, goal, this.blocked)
-          ? "E · Interactuar"
-          : `${goal.name} · ${meters} m`;
-      document
-        .querySelector("#objective")!
-        .append(document.createElement("br"), label);
+    this.updateGuidance();
+    const hint = document.getElementById("lesson");
+    if (hint) {
+      const text = this.lessonText(nearest < 3.5);
+      hint.hidden = this.registry.get("tutorial") === false || !text;
+      if (hint.textContent !== text) hint.textContent = text;
     }
+
+  }
+
+  private learn(id: string) {
+    if (this.state.lessons && !this.state.lessons.includes(id)) this.state.lessons.push(id);
+  }
+
+  finishBriefing(carry: boolean) {
+    const s = this.state;
+    if (!this.isAtBase() || s.stage !== 0 || s.briefing || s.mode!=="campaign") return false;
+    if (carry && !issueSupply(s,"medicine")) return false;
+    if (!carry) s.community.morale=Math.min(100,s.community.morale+3);
+    s.briefing=carry ? "carry" : "leave";
+    s.community.logs.push(carry ? "Pau te entregó una venda para buscar a Joan." : "Reservaste una venda para el guarda. Pau vuelve a confiar en su regreso.");
+    this.learn("talk");
+    this.persist(false);
+    this.updateHud();
+    this.flash("Pau marca la gasolinera en el mapa. Recupera el transmisor.",4200);
+    return true;
+  }
+
+  private lessonText(nearThreat=false) {
+    const device = this.registry.get("lastInput") ?? (this.game.device?.input.touch && !this.game.device.os.desktop ? "touch" : "keyboard");
+    return lesson(this.state,device,this.isAtBase(),nearThreat);
+  }
+
+  private goal() {
+    const s = this.state;
+    const manual = s.waypoint === "base" ? {...BASE,name:"Can Lluc"} : SITES.find(site=>site.id === s.waypoint);
+    return destination(s, activeGoalStage(s), manual ? {...manual,action:"Destino marcado"} : null);
+  }
+
+  private updateGuidance() {
+    const s = this.state, pos = s.inside ?? s.player, goal = this.goal();
+    const key = [s.inside?.siteId,Math.floor(pos.x),Math.floor(pos.y),goal.x,goal.y].join("/");
+    if (key !== this.routeKey) {
+      this.routeKey = key;
+      this.route = gridRoute(pos,goal,this.obstacles(),s.inside ? INTERIOR_W : MAP_SIZE,s.inside ? INTERIOR_H : MAP_SIZE);
+    }
+    const distanceToGoal = distance(pos,goal);
+    const near = distanceToGoal < (s.inside ? 1.25 : 1.7) && hasLineOfSight(pos,goal,this.obstacles());
+    const next = this.route?.[1] ?? goal;
+    const dir = iso(next.x-pos.x,next.y-pos.y);
+    const arrow = ["→","↘","↓","↙","←","↖","↑","↗"][(Math.round(Math.atan2(dir.y,dir.x)/(Math.PI/4))+8)%8];
+    const bearing = document.getElementById("bearing");
+    if (bearing) bearing.textContent = !this.route ? "Sin paso · revisa el mapa" : near ?
+      "◇ " + goal.name + " · " + (s.vehicle.driving ? "Baja del coche" : this.useLabel()+" · "+goal.action) :
+      arrow + " " + goal.name + " · " + Math.round(distanceToGoal*10) + " m";
+    const map = document.querySelector<HTMLCanvasElement>("#miniMap");
+    if (!map) return;
+    const known = s.knownSites!;
+    if (!s.inside) {
+      for (const site of SITES) if(!known.includes(site.id) && distance(pos,site)<4) known.push(site.id);
+      if (!known.includes("car") && distance(pos,s.vehicle)<5) known.push("car");
+    }
+    map.hidden = !!s.inside || this.registry.get("miniVisible") === false;
+    if (!map.hidden) paintMinimap(map,MAP_SIZE,this.roads,SITES,known,BASE,s.vehicle,pos,goal,this.heading);
+  }
+
+  private useLabel() {
+    if (this.game.device?.input.touch && !this.game.device.os.desktop) return "Usar";
+    return this.registry.get("padHeld") && this.registry.get("lastInput") === "pad" ? "A" : "E";
+  }
+
+  private drawRoute(offset: number) {
+    if (this.registry.get("routeVisible") === false || !this.route?.length) return;
+    this.gfx.fillStyle(0xf4c879,.84);
+    for (const step of this.route.slice(1,8)) {
+      const p=iso(step.x,step.y);
+      this.gfx.fillTriangle(p.x,p.y+offset-3,p.x+4,p.y+offset,p.x,p.y+offset+3);
+      this.gfx.fillTriangle(p.x,p.y+offset-3,p.x-4,p.y+offset,p.x,p.y+offset+3);
+    }
+  }
+
+  private aimVector(): Position | null {
+    const s=this.state, pos=s.inside ?? s.player;
+    const stick=this.registry.get("sticks")?.aim;
+    if (stick && (stick.x || stick.y)) {
+      this.aimSource="pad";
+      const dx=stick.x/TILE_W, dy=stick.y/TILE_H, len=Math.hypot(dy+dx,dy-dx);
+      this.aim={x:(dy+dx)/len*WEAPONS[s.arsenal.selected].range,y:(dy-dx)/len*WEAPONS[s.arsenal.selected].range};
+    }
+    if(this.aimSource==="pointer" && this.pointerAim) {
+      const point=this.cameras.main.getWorldPoint(this.pointerAim.x,this.pointerAim.y);
+      const screen=iso(pos.x,pos.y);
+      const dx=(point.x-screen.x)/TILE_W;
+      const dy=(point.y-screen.y-(s.inside ? roomOriginY : originY)+24)/TILE_H;
+      this.aim={x:dy+dx,y:dy-dx};
+    }
+    return this.aim;
+  }
+
+  private drawSight(offset: number) {
+    const s=this.state;
+    if (s.vehicle.driving) return;
+    const pos=s.inside ?? s.player, aim=this.aimVector();
+    const weapon=WEAPONS[s.arsenal.selected], direction=aim ?? {x:Math.cos(this.heading)*1.5,y:Math.sin(this.heading)*1.5};
+    const target={x:pos.x+direction.x,y:pos.y+direction.y};
+    const hits=shotTargets(pos,this.enemies(),this.obstacles(),s.arsenal.selected,direction,this.registry.get("aimAssist")!==false);
+    const at=iso(target.x,target.y);
+    const x=at.x, y=at.y+offset-24, radius=this.registry.get("aimSize") ?? 9;
+    const blocked=!hasLineOfSight(pos,target,this.obstacles());
+    const color=this.registry.get("aimColor");
+    const ink=color==="cyan"?0x9be8f3:color==="amber"?0xffc46a:0xf9eed1;
+    const g=this.effects;
+    for(const [width,tint] of [[4,0x151c1a],[1.5,ink]]) {
+      g.lineStyle(width,tint,1);
+      g.lineBetween(x-radius,y,x-3,y);g.lineBetween(x+3,y,x+radius,y);
+      g.lineBetween(x,y-radius,x,y-3);g.lineBetween(x,y+3,x,y+radius);
+    }
+    if(hits.length) {
+      const hit=iso(hits[0].enemy.x,hits[0].enemy.y);
+      g.lineStyle(2,ink,.9).strokeCircle(hit.x,hit.y+offset-24,5);
+    } else if(blocked) g.lineBetween(x-4,y-4,x+4,y+4);
+    else if(Math.hypot(direction.x,direction.y)>weapon.range) g.strokeCircle(x,y,radius+3);
   }
 
   private district() {
@@ -878,6 +997,7 @@ export class GameScene extends Phaser.Scene {
       this.flash("Recupera el aliento.");
       return;
     }
+    this.learn("fight");
     if (fire) active.loaded -= weapon.cost;
     else s.player.stamina -= 10;
     this.attackCd = fire ? weapon.delay : 0.52;
@@ -889,12 +1009,14 @@ export class GameScene extends Phaser.Scene {
     }
     const blocked = this.obstacles();
     const enemies = this.enemies();
-    const aim = this.aim;
+    const explicit = this.aimSource === "pad" || this.actions.has("direct-shot");
+    const assist = this.registry.get("aimAssist") !== false;
+    const aim = explicit ? this.aim : assist ? null : {x:Math.cos(this.heading),y:Math.sin(this.heading)};
     const melee: Zombie | undefined = fire
       ? undefined
       : combatTarget(origin, enemies, blocked, 1.85);
     const hits: { enemy: Zombie; damage: number }[] = fire
-      ? shotTargets(origin, enemies, blocked, s.arsenal.selected, aim)
+      ? shotTargets(origin, enemies, blocked, s.arsenal.selected, aim, assist)
       : melee
         ? [{ enemy: melee, damage: 1 + Number(active.xp >= 30) }]
         : [];
@@ -1021,6 +1143,7 @@ export class GameScene extends Phaser.Scene {
             : packResource,
         );
         if (result.ok) {
+          this.learn("loot");
           const active = s.community.survivors[s.community.active];
           active.xp = Math.min(9999, active.xp + 2);
           syncEquipment(s);
@@ -1051,10 +1174,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const p = s.player;
+    if (this.isAtBase() && s.mode==="campaign" && s.stage===0 && !s.briefing && this.registry.get("tutorial")!==false) {
+      this.keysReset();
+      this.game.events.emit("briefing");
+      return;
+    }
     if (s.mode === "campaign" && !s.finale) {
       const loc = locations[Math.min(s.stage, 2)];
       if (distance(p, loc) < 2 && hasLineOfSight(p, loc, this.blocked)) {
         if (recoverTransmitter(s)) {
+          s.community.logs.push("El transmisor conserva tres pulsos de Joan. La señal procede de la Serra. Hace falta combustible para contestar.");
+          this.updateHud();
           this.flash(
             "«Can Lluc, aquí la Serra. Necesitamos corriente. Busca un bidón en el taller.»",
             5000,
@@ -1284,6 +1414,7 @@ export class GameScene extends Phaser.Scene {
       (active.hp < 100 || active.bleed > 0 || active.infection > 0) &&
       consumeEquipment(s, "bandage")
     ) {
+      this.learn("heal");
       this.game.events.emit("sound", "heal");
       const previous = active.hp;
       active.hp = clamp(
@@ -1327,6 +1458,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   notebook(tab: string) {
+    if (["inventory","map","base"].includes(tab)) this.learn(tab==="inventory" ? "bag" : tab);
     const s = this.state;
     const c = s.community;
     const current = c.survivors[c.active];
@@ -1501,27 +1633,38 @@ export class GameScene extends Phaser.Scene {
         },
         rows: [
           {
-            title: "Masía de Can Lluc",
+            title: "Seguir misión principal",action:"waypoint:clear",button:"Reanudar ruta",
+          }, {
+            title: "Masía de Can Lluc", action:"waypoint:base", button:"Guiarme",
             detail: "Centro · Refugio y suministros",
           },
-          ...SITES.filter(site=>siteVisible(site,s.player)).map((site: { name: string; x: number; y: number }) => ({
-            title: site.name,
+          ...SITES.filter(site=>siteVisible(site,s.player)).map((site: { id:string; name: string; x: number; y: number }) => ({
+            title: site.name, action:"waypoint:"+site.id, button:"Guiarme",
             detail: `Coordenadas ${site.x}, ${site.y}`,
           })),
         ],
       };
     return {
       summary: currentObjective(s),
-      rows: c.logs
+      rows: [{title:"Siguiente paso",detail:this.goal().name+" · "+this.goal().action},
+        {title:"Ayuda de campo",detail:this.lessonText() || currentObjective(s),action:"lessons:repeat",button:"Repetir instrucciones"},
+        ...c.logs
         .slice(-9)
         .reverse()
-        .map((log) => ({ title: log })),
+        .map((log) => ({ title: log }))],
     };
   }
 
   notebookAction(action: string) {
     const [name, id] = action.split(":");
     let message = "";
+    if (name === "lessons") { this.state.lessons=[]; this.updateHud(); this.persist(false); return this.lessonText() || currentObjective(this.state); }
+    if (name === "waypoint") {
+      this.state.waypoint = id === "clear" ? null : id;
+      this.updateHud();
+      this.persist(false);
+      return id === "clear" ? "Misión principal seleccionada." : "Destino marcado.";
+    }
     if (name === "eat") {
       const active: Survivor = activeSurvivor(this.state);
       if (consumeItem(active.inventory, "ration")) {
@@ -1834,6 +1977,7 @@ export class GameScene extends Phaser.Scene {
       this.pause();
       return;
     }
+    if (this.actions.has("help")) { this.openPanel("journal"); return; }
     if (this.actions.has("notebook")) {
       this.openPanel("inventory");
       return;
@@ -1981,6 +2125,7 @@ export class GameScene extends Phaser.Scene {
       const walked = distance(pos, previous);
       this.moving = walked > 0.0001;
       this.stride += walked * 2.7;
+      if (this.stride > 1) this.learn("move");
       survivor.fatigue = clamp(
         survivor.fatigue + dt * (sprint ? 0.26 : 0.065),
         0,
@@ -1997,7 +2142,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (just("L", "lamp") && !s.vehicle.driving) {
-      this.torch = !this.torch;
+      this.torch = !this.torch; this.learn("lamp");
       this.flash(
         this.torch ? "Linterna encendida." : "Linterna apagada.",
         1250,
@@ -2007,15 +2152,17 @@ export class GameScene extends Phaser.Scene {
     if (just("C", "weapon")) this.cycleWeapon();
     if (!s.vehicle.driving && just("X", "charge")) this.useCharge();
     if (!s.vehicle.driving && just("SPACE", "attack")) this.attack(false);
-    if (!s.vehicle.driving && just("G", "shoot")) this.attack(true);
-    this.aim = null;
+    if (!s.vehicle.driving && (just("G", "shoot") || this.actions.has("direct-shot"))) {
+      this.aimVector();
+      this.attack(true);
+    }
     if (s.gameOver) {
       this.endRun();
       return;
     }
     if (just("T", "reload")) {
       const changed = reload(s);
-      if (changed) this.game.events.emit("sound", "reload");
+      if (changed) { this.learn("reload"); this.game.events.emit("sound", "reload"); }
       this.flash(
         changed ? "Arma recargada." : "Cargador lleno o sin cartuchos.",
       );
@@ -2414,6 +2561,7 @@ export class GameScene extends Phaser.Scene {
     const angle = s.vehicle.angle;
     const frame = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
     this.art("car", `car:${frame}`, car.x, car.y + originY);
+    this.drawRoute(originY);
     this.drawActors(this.gfx, s.player, s.zombies, originY);
     const p = iso(s.player.x, s.player.y);
     const foot = p.y + originY;
@@ -2428,6 +2576,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.followPlayer(p.x, foot - 80, "outside");
     this.weather(p.x, p.y + originY);
+    this.drawSight(originY);
     this.combatPixels(p.x, p.y + originY);
     this.drawImpacts(originY);
     this.paintLight();
@@ -2473,6 +2622,8 @@ export class GameScene extends Phaser.Scene {
       offset,
     );
     const p = iso(inside.x, inside.y);
+    this.drawRoute(offset);
+    this.drawSight(offset);
     this.combatPixels(p.x, p.y + offset);
     this.drawImpacts(offset);
     const center = iso(INTERIOR_W / 2, INTERIOR_H / 2);
