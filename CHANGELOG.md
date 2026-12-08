@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.20.0-rc.1 · Gameplay Reborn
+
+- Desplazamiento y cámara con precisión subpíxel, aceleración independiente de la frecuencia de dibujo y recorrido analógico del stick.
+- Prólogo opcional con Pau, ayudas contextuales por dispositivo, rombos que siguen caminos transitables y retícula configurable.
+- Veinte expediciones opcionales con pistas, recursos, decisiones y desenlaces persistentes. Se puede alternar entre el encargo y la trama principal.
+- Anticipación de golpes, impactos y disparos bloqueados, coordinación local de infectados, voces originales y mezcla independiente.
+- Marcas en el mapa, zoom, filtros, acciones de mochila, teclas reasignables, texto ampliado y alto contraste.
+- Build portátil actualizado para ambos lanzadores. Registro de pruebas y limitaciones en el roadmap.
+
 ## CINEMATIC DEFINITIVE · Human & Infected HD (candidata)
 
 - 221 fotogramas nativos a 48×64, siete supervivientes y diez infectados; se conserva el tamaño lógico y la selección de poses.

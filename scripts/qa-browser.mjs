@@ -186,8 +186,8 @@ try {
   // Exercise visual settings live while the pause menu is open.
   await escape();
   await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"visual settings pause");
-  await evaluate("(()=>{for(const [id,value] of [['music',23],['ambience',61],['effects',84]]){const e=document.querySelector('#mix-'+id);e.value=String(value);e.dispatchEvent(new Event('input'));}})()");
-  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('zombie404-mix-v1'))"),{music:.23,ambience:.61,effects:.84});
+  await evaluate("(()=>{for(const [id,value] of [['music',23],['ambience',61],['effects',84],['infected',79],['ui',45]]){const e=document.querySelector('#mix-'+id);e.value=String(value);e.dispatchEvent(new Event('input'));}})()");
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem('zombie404-mix-v1'))"),{music:.23,ambience:.61,effects:.84,infected:.79,ui:.45});
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='off';e.dispatchEvent(new Event('input'));})()");
   await wait(()=>evaluate("document.querySelector('.scene-lighting').hidden"),"lighting disabled immediately");
   await evaluate("(()=>{const e=document.querySelector('#screen-lighting');e.value='full';e.dispatchEvent(new Event('input'));const w=document.querySelector('#screen-weather');w.checked=false;w.dispatchEvent(new Event('input'));})()");
@@ -236,7 +236,7 @@ try {
   for(const [id,x,y,sign] of [["hospital",29,10,"HOSPITAL"],["estacion",30,30,"ESTACIÓ"],["cementerio",8,30,"CEMENTIRI"],["casa",27,5,"TIL·LERS"],["masoveria",5,31,"CAN ROURE"],["tunel",28,23,"GALERIA"],["fabrica",31,13,"FÀBRICA"],["refugio_oculto",13,31,"FONT SECA"]]){
     await escape();
     await wait(()=>evaluate("document.querySelector('#overlay').classList.contains('show')"),"pause expansion "+id);
-    await evaluate("(()=>{const k='zombie404-save-v2';const s=JSON.parse(localStorage.getItem(k));s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
+    await evaluate("(()=>{const k='zombie404-save-v2';const s="+JSON.stringify(saved)+";s.inside=null;s.player.x="+x+";s.player.y="+y+";s.vehicle.driving=false;localStorage.setItem(k,JSON.stringify(s));})()");
     await send("Page.reload");
     await wait(ready,"reload expansion "+id);
     await click("continueGame");
@@ -252,7 +252,7 @@ try {
     await send("Input.dispatchKeyEvent",{type:"keyDown",...interact});
     await sleep(180);
     await send("Input.dispatchKeyEvent",{type:"keyUp",...interact});
-    await wait(()=>evaluate("document.querySelector('#roomSign').hidden"),"exit "+id);
+    await wait(()=>evaluate("(()=>{const s=JSON.parse(localStorage.getItem('zombie404-save-v2'));return !s.inside && s.player.x==="+x+" && s.player.y==="+y+" && !document.querySelector('dialog[open]') && document.querySelector('#roomSign').hidden})()"),"exit "+id);
   }
   // Survivor transaction in the production UI, persisted across reload.
   await escape();
@@ -329,7 +329,7 @@ try {
   assert.deepEqual(errors,[]);
   console.log("Chrome: menu, canvas, new game, pause, save, reload, resume and offline PWA passed.");
 } catch(error) {
-  if(ws && !closed) {
+  if(ws?.readyState===WebSocket.OPEN) {
     try {console.error("Page at failure",await evaluate("({overlay:document.querySelector('#overlay')?.className,dialog:document.querySelector('dialog[open]')?.id,place:document.querySelector('#place')?.textContent,message:document.querySelector('#message')?.textContent,focused:document.hasFocus()})"),errors);} catch {}
   }
   if(chromeStderr)console.error("Chrome stderr (tail):",chromeStderr);

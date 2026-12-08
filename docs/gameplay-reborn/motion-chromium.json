@@ -1,0 +1,12 @@
+{
+  "browser": "158.0.8127.0",
+  "viewport": "960x650",
+  "renderer": "Chromium headless / SwiftShader",
+  "duration_ms": 60220,
+  "frames": 1469,
+  "frames_with_movement": 1468,
+  "ms_p50": 34.1,
+  "ms_p95": 92.2,
+  "max_camera_step_px": 13.0,
+  "page_errors": []
+}

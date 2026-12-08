@@ -9,7 +9,7 @@ const directions:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:
 const allowed=(code:string)=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft|ShiftRight)$/.test(code);
 const label=(code:string)=>code.replace(/^Key|^Digit/,"").replace("Space","Espacio").replace("ShiftLeft","Mayús izq.").replace("ShiftRight","Mayús der.");
 
-export function setupBindings(playing:()=>boolean,action:(name:string)=>void) {
+export function setupBindings(playing:()=>boolean,action:(name:string)=>void,toggleSprint:()=>boolean) {
   const panel=document.querySelector<HTMLElement>("#bindings")!;
   const held=new Set<string>(), pressed=new Set<string>();
   const mapping=Object.fromEntries(Object.entries(defaults).map(([id,v])=>[id,v[1]]));
@@ -20,7 +20,7 @@ export function setupBindings(playing:()=>boolean,action:(name:string)=>void) {
       for(const id of Object.keys(mapping)) mapping[id]=saved[id];
   } catch {}
   const buttons=new Map<string,HTMLButtonElement>();
-  let awaiting="";
+  let awaiting="", sprinting=false;
   function refresh() {
     for(const [id,b] of buttons) b.textContent=defaults[id][0]+" · "+(id===awaiting?"Pulsa una tecla":label(mapping[id]));
   }
@@ -30,9 +30,10 @@ export function setupBindings(playing:()=>boolean,action:(name:string)=>void) {
   }
   refresh();
   const resolve=(code:string)=>directions[code] ?? Object.keys(mapping).find(id=>mapping[id]===code);
-  const reset=()=>{held.clear();pressed.clear();awaiting="";refresh();};
+  const reset=()=>{held.clear();pressed.clear();sprinting=false;awaiting="";refresh();};
   function updateHeld(){
-    held.clear();for(const code of pressed){const id=resolve(code);if(id)held.add(id);}
+    held.clear();for(const code of pressed){const id=resolve(code);if(id && (id!=="sprint" || !toggleSprint()))held.add(id);}
+    if(toggleSprint() && sprinting)held.add("sprint");
   }
   window.addEventListener("keydown",event=>{
     if(awaiting && panel.contains(document.activeElement)) {
@@ -49,6 +50,7 @@ export function setupBindings(playing:()=>boolean,action:(name:string)=>void) {
     const id=resolve(event.code);
     if(!id) return;
     event.preventDefault();
+    if(id==="sprint" && toggleSprint() && !event.repeat) sprinting=!sprinting;
     pressed.add(event.code);updateHeld();
     if(!event.repeat && !["up","down","left","right","sprint"].includes(id)) action(id);
   });

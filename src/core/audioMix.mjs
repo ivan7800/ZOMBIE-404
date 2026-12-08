@@ -1,7 +1,13 @@
-// Original sparse score and bounded audio controls. No external media or network.
-export const MIX_DEFAULTS=Object.freeze({music:.45,ambience:.8,effects:1});
+// Preserve previous effect loudness when migrating the original three-channel mix.
+export const MIX_DEFAULTS=Object.freeze({music:.45,ambience:.8,effects:1,infected:1,ui:.65});
 export function clampAudio(value,fallback=0){return typeof value==="number"&&Number.isFinite(value)?Math.max(0,Math.min(1,value)):fallback;}
-export function normalizeMix(value){const x=value&&typeof value==="object"?value:{};return {music:clampAudio(Object.hasOwn(x,"music")?x.music:undefined,MIX_DEFAULTS.music),ambience:clampAudio(Object.hasOwn(x,"ambience")?x.ambience:undefined,MIX_DEFAULTS.ambience),effects:clampAudio(Object.hasOwn(x,"effects")?x.effects:undefined,MIX_DEFAULTS.effects)};}
+export function normalizeMix(value) {
+ const input=value && typeof value==="object"?value:{};
+ const level=(key,fallback)=>clampAudio(Object.hasOwn(input,key)?input[key]:undefined,fallback);
+ const effects=level("effects",MIX_DEFAULTS.effects);
+ return {music:level("music",MIX_DEFAULTS.music),ambience:level("ambience",MIX_DEFAULTS.ambience),effects,
+   infected:level("infected",effects),ui:level("ui",MIX_DEFAULTS.ui)};
+}
 export function nextMusicMode(previous,tension,inside,night){
  const t=clampAudio(tension);if(t>=.62||(previous==="threat"&&t>=.40))return "threat";
  if(t>=.25||(previous==="dread"&&t>=.15)||night)return "dread";

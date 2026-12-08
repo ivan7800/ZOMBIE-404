@@ -58,7 +58,7 @@ const act5 = element<HTMLDialogElement>("act5");
 const fieldEvent = element<HTMLDialogElement>("field-event");
 let pendingFieldEvent = "";
 const volume = element<HTMLInputElement>("volume");
-const mixChannels = ["music", "ambience", "effects"] as const;
+const mixChannels = ["music", "ambience", "effects","infected","ui"] as const;
 const sound = element<HTMLButtonElement>("soundToggle");
 
 let menu = "title";
@@ -202,6 +202,7 @@ volume.addEventListener("input", () => {
 });
 for(const channel of mixChannels){const slider=element<HTMLInputElement>("mix-"+channel);slider.addEventListener("input",()=>{audio.setMixLevel(channel,Number(slider.value)/100);audio.unlock();});}
 refreshAudio();
+document.addEventListener("click",event=>{if(event.target instanceof Element && event.target.closest("button")) audio.play("ui");});
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "[data-move]",
@@ -224,6 +225,19 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
   );
 }
 
+const mapZoom=element<HTMLSelectElement>("mapZoom");
+const mapLayer=element<HTMLSelectElement>("mapLayer");
+const mapScroll=element("mapScroll");
+const fieldMap=element<HTMLCanvasElement>("fieldMap");
+mapZoom.onchange=()=>{ fieldMap.style.width=(100*Number(mapZoom.value))+"%"; };
+mapLayer.onchange=()=>renderNotebook();
+fieldMap.onclick=event=>{
+  const bounds=fieldMap.getBoundingClientRect();
+  const data=scene().notebook("map").map;
+  if(!data) return;
+  element("notebookNotice").textContent=scene().markMap((event.clientX-bounds.left)/bounds.width*data.size,(event.clientY-bounds.top)/bounds.height*data.size);
+  renderNotebook();
+};
 function renderNotebook(focusAction?: string) {
   const data = scene().notebook(tab);
   element("notebookSummary").textContent = data.summary;
@@ -292,7 +306,7 @@ function renderNotebook(focusAction?: string) {
     } else list.append(entry);
   }
   const canvas = element<HTMLCanvasElement>("fieldMap");
-  canvas.hidden = !data.map;
+  canvas.hidden = mapScroll.hidden = element("mapTools").hidden = !data.map;
   if (data.map) {
     const ctx = canvas.getContext("2d")!;
     const m = data.map;
@@ -309,7 +323,7 @@ function renderNotebook(focusAction?: string) {
       ctx.arc(x * size, y * size, radius, 0, Math.PI * 2);
       ctx.fill();
     };
-    for (const site of m.sites) marker(site.x, site.y, "#9cba9e", 6);
+    if(mapLayer.value!=="route") for (const site of m.sites) marker(site.x, site.y, "#9cba9e", 6);
     for (const goal of m.goals)
       marker(
         goal.x,
@@ -317,9 +331,15 @@ function renderNotebook(focusAction?: string) {
         goal.stage === m.stage ? "#f4bd73" : "#8b856f",
         goal.stage === m.stage ? 8 : 4,
       );
-    for (const loot of m.loot) marker(loot.x, loot.y, "#ad835f", 3);
-    for (const find of m.fieldEvents) marker(find.x, find.y, "#8ee3ea", 4);
-    marker(m.vehicle.x, m.vehicle.y, "#93b6ba", 5);
+    if(mapLayer.value==="all") for (const loot of m.loot) marker(loot.x, loot.y, "#ad835f", 3);
+    if(mapLayer.value==="all") for (const find of m.fieldEvents) marker(find.x, find.y, "#8ee3ea", 4);
+    if(m.route?.length) {
+      ctx.strokeStyle="#f1bf79";ctx.lineWidth=1.5;ctx.beginPath();
+      m.route.forEach((point,index)=>{if(index)ctx.lineTo(point.x*size,point.y*size);else ctx.moveTo(point.x*size,point.y*size);});
+      ctx.stroke();
+    }
+    if(m.destination){ctx.strokeStyle="#ffe8b2";ctx.strokeRect(m.destination.x*size-5,m.destination.y*size-5,10,10);}
+    if (m.vehicle) marker(m.vehicle.x, m.vehicle.y, "#93b6ba", 5);
     marker(m.base.x, m.base.y, "#efe0b9", 7);
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -507,7 +527,7 @@ game.events.on("rumble",(strength:number)=>{
   const pad=Array.from(navigator.getGamepads?.() ?? []).find(p=>p?.connected && p.mapping==="standard");
   pad?.vibrationActuator?.playEffect("dual-rumble",{duration:65,weakMagnitude:strength,strongMagnitude:strength/2})?.catch(()=>{});
 });
-const bindings=setupBindings(()=>ready && menu==="playing" && !document.querySelector("dialog[open]"),name=>scene().action(name));
+const bindings=setupBindings(()=>ready && menu==="playing" && !document.querySelector("dialog[open]"),name=>scene().action(name),()=>game.registry.get("toggleSprint")===true);
 game.registry.set("bindings",bindings);
 setupGamepad({
   held: padHeld,
@@ -515,7 +535,8 @@ setupGamepad({
   deadzone: () => game.registry.get("stickZone") ?? 0.2,
   status: element("gamepadStatus"),
   isPlaying: () => ready && menu === "playing",
-  action: name => { game.registry.set("lastInput","pad"); scene().action(name); },
+  markActive: () => game.registry.set("lastInput","pad"),
+  action: name => scene().action(name),
   menuRoot: () => document.querySelector<HTMLElement>("dialog[open]") ?? (menu !== "playing" ? overlay : null),
   back: () => {
     const panel = document.querySelector<HTMLDialogElement>("dialog[open]");

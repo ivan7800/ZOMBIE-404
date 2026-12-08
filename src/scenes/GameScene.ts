@@ -162,6 +162,8 @@ type State = {
   reports?: string[];
   knownSites?: string[];
   waypoint?: string | null;
+  mark?: Position | null;
+  trackMain?: boolean;
   version: number;
   mode: "campaign" | "free";
   difficulty: Difficulty;
@@ -516,7 +518,9 @@ export class GameScene extends Phaser.Scene {
     this.state.lessons = Array.isArray(this.state.lessons) ? this.state.lessons.filter(id=>typeof id==="string").slice(0,20) : [];
     this.state.knownSites = Array.isArray(this.state.knownSites)
       ? this.state.knownSites.filter(id => id === "car" || SITES.some(site => site.id === id)) : [];
-    this.state.waypoint = this.state.waypoint === "base" || SITES.some(site => site.id === this.state.waypoint)
+    const pin=this.state.mark;
+    if (!pin || !Number.isFinite(pin.x) || !Number.isFinite(pin.y) || pin.x<.5 || pin.y<.5 || pin.x>=MAP_SIZE-.5 || pin.y>=MAP_SIZE-.5) this.state.mark=null;
+    this.state.waypoint = (this.state.waypoint==="pin" && this.state.mark) || this.state.waypoint === "base" || SITES.some(site => site.id === this.state.waypoint)
       ? this.state.waypoint : null;
     this.stride = 0;
     this.torch = true;
@@ -701,9 +705,9 @@ export class GameScene extends Phaser.Scene {
         ? "Masía de Can Lluc"
         : this.district();
     document.querySelector("#objective")!.textContent = s.inside
-      ? "E para saquear. Regresa a la puerta para salir."
+      ? this.goal().action + " · " + this.goal().name + " · " + this.useLabel()
       : currentObjective(s);
-    if (activeRequest(s) && !s.waypoint) document.querySelector("#objective")!.textContent=activeRequest(s)!.title;
+    if (activeRequest(s) && !s.waypoint && !s.trackMain) document.querySelector("#objective")!.textContent=activeRequest(s)!.title;
     const roomSign=document.querySelector<HTMLElement>("#roomSign");
     if(roomSign){const detail=s.inside?roomDetails(s.inside.siteId):null;roomSign.hidden=!detail;roomSign.textContent=detail?.sign??"";roomSign.title=detail?.note??"";}
     const event = this.nearFieldEvent();
@@ -746,8 +750,8 @@ export class GameScene extends Phaser.Scene {
 
   private goal() {
     const s = this.state;
-    const manual = s.waypoint === "base" ? {...BASE,name:"Can Lluc"} : SITES.find(site=>site.id === s.waypoint);
-    if (!manual && activeRequest(s)) return requestPoint(s)!;
+    const manual = s.waypoint==="pin" && s.mark ? {...s.mark,name:"Marca personal"} : s.waypoint === "base" ? {...BASE,name:"Can Lluc"} : SITES.find(site=>site.id === s.waypoint);
+    if (!manual && !s.trackMain && activeRequest(s)) return requestPoint(s)!;
     return destination(s, activeGoalStage(s), manual ? {...manual,action:"Destino marcado"} : null);
   }
 
@@ -779,7 +783,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private useLabel() {
-    if (this.game.device?.input.touch && !this.game.device.os.desktop) return "Usar";
+    if (this.registry.get("lastInput")==="touch" || (!this.registry.get("lastInput") && this.game.device?.input.touch && !this.game.device.os.desktop)) return "Usar";
     return this.registry.get("lastInput")==="pad" ? "A" : this.registry.get("bindings")?.label("interact") ?? "E";
   }
 
@@ -1153,7 +1157,7 @@ export class GameScene extends Phaser.Scene {
       this.flash("Baja del coche para interactuar.");
       return;
     }
-    if (!s.waypoint && atRequest(s,(a:Position,b:Position)=>hasLineOfSight(a,b,this.obstacles()))) {
+    if (!s.waypoint && !s.trackMain && atRequest(s,(a:Position,b:Position)=>hasLineOfSight(a,b,this.obstacles()))) {
       this.requestInteraction();
       return;
     }
@@ -1175,6 +1179,10 @@ export class GameScene extends Phaser.Scene {
       const saved = s.interiors[s.inside.siteId];
       const pos = s.inside;
       const decision = roomDecisions[pos.siteId as keyof typeof roomDecisions];
+      if (decision && s.campaign[decision.act]==="lead" && decision.ids.every(id=>saved.taken.includes(id))) {
+        s.campaign[decision.act]="decision";
+        this.persist(false);
+      }
       if (decision && s.campaign[decision.act] === "decision") {
         this.game.events.emit(decision.event);
         return;
@@ -1654,8 +1662,9 @@ export class GameScene extends Phaser.Scene {
             .filter(([, qty]) => qty > 0)
             .map(([id, qty]) => ({
               title: ITEMS[id as keyof typeof ITEMS].name,
-              detail: `×${qty}`,
+              detail: `×${qty} · Peso ${ITEMS[id as keyof typeof ITEMS].weight*qty} · ${({bandage:"Trata heridas y hemorragias",ammo:"Recarga el arma equipada",ration:"Recupera energía y reduce fatiga",scrap:"Repara el coche o una instalación",fuelcan:"Alimenta motores y la radio"} as Record<string,string>)[id]}`,
               category:"Mochila",
+              ...(id==="bandage"?{action:"bandage",button:"Vendar"}:id==="ammo"?{action:"reload",button:"Recargar"}:{}),
               ...(id === "ration" ? { action: "eat", button: "Comer" } : {}),
             })),
           ...Object.entries(c.resources).map(([id, qty]) => ({
@@ -1682,7 +1691,7 @@ export class GameScene extends Phaser.Scene {
       return {
         summary: q ? q.reason : "Escucha a la comunidad y elige una expedición. Los encargos son opcionales.",
         rows: q ? [
-          {category:"Encargo activo",title:q.title,detail:this.goal().name+" · "+this.goal().action},
+          {category:"Encargo activo",title:q.title,detail:requestPoint(s)!.name+" · "+requestPoint(s)!.action,action:"track-request",button:"Seguir encargo"},
           ...q.steps.slice(0,s.requests.step).map((step:{text:string})=>({title:"Pista",detail:step.text})),
           {title:"Dejar el encargo",detail:"Podrás volver a iniciarlo. Los materiales ya utilizados quedan gastados.",action:"request:leave",button:"Abandonar"}
         ] : [
@@ -1698,14 +1707,15 @@ export class GameScene extends Phaser.Scene {
           player: s.player,
           size:MAP_SIZE,
           roads:[...this.roads],
-          sites: SITES.filter(site=>siteVisible(site,s.player)),
+          sites: SITES.filter(site=>(siteVisible(site,s.player) || s.knownSites?.includes(site.id))),
           loot: s.loot.filter((item) => !item.taken),
           fieldEvents: (fieldEvents as FieldEvent[]).filter(
             (item) => !s.fieldEvents.includes(item.id) && fieldEventVisible(item,s.player),
           ),
-          vehicle: s.vehicle,
+          vehicle: s.vehicle.driving || s.knownSites?.includes("car") ? s.vehicle : null,
           base: BASE,
-          goals: locations,
+          goals: locations.filter(goal=>goal.stage<=activeGoalStage(s)),
+          destination:s.inside ? null : this.goal(),route:s.inside ? null : this.route,
           stage: activeGoalStage(s),
         },
         rows: [
@@ -1715,7 +1725,7 @@ export class GameScene extends Phaser.Scene {
             title: "Masía de Can Lluc", action:"waypoint:base", button:"Guiarme",
             detail: "Centro · Refugio y suministros",
           },
-          ...SITES.filter(site=>siteVisible(site,s.player)).map((site: { id:string; name: string; x: number; y: number }) => ({
+          ...SITES.filter(site=>(siteVisible(site,s.player) || s.knownSites?.includes(site.id))).map((site: { id:string; name: string; x: number; y: number }) => ({
             title: site.name, action:"waypoint:"+site.id, button:"Guiarme",
             detail: `Coordenadas ${site.x}, ${site.y}`,
           })),
@@ -1732,23 +1742,40 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  markMap(x:number,y:number) {
+    const s=this.state;
+    const pos={x:Math.floor(x)+.5,y:Math.floor(y)+.5};
+    if(pos.x<=.5 || pos.y<=.5 || pos.x>=MAP_SIZE-.5 || pos.y>=MAP_SIZE-.5 ||
+       !gridRoute(s.player,pos,this.blocked)) return "Ese punto no tiene un acceso transitable.";
+    s.mark=pos; s.waypoint="pin"; this.updateHud(); this.persist(false);
+    return "Marca personal guardada.";
+  }
+
   notebookAction(action: string) {
     const [name, id] = action.split(":");
     let message = "";
+    if(name==="track-request") {
+      this.state.trackMain=false;this.state.waypoint=null;this.updateHud();this.persist(false);
+      return "Ruta del encargo recuperada.";
+    }
     if(name==="request") {
       const r=this.state.requests;
       if(id==="leave") { r.active=null; r.step=0; }
       else if(!takeRequest(this.state,id)) return "Encargo no disponible.";
-      this.state.waypoint=null;this.updateHud();this.persist(false);
+      this.state.waypoint=null;this.state.mark=null;this.state.trackMain=false;this.updateHud();this.persist(false);
       return id==="leave" ? "Has dejado el encargo." : "Ruta del encargo marcada.";
     }
     if (name === "lessons") { this.state.lessons=[]; this.updateHud(); this.persist(false); return this.lessonText() || currentObjective(this.state); }
     if (name === "waypoint") {
+      this.state.trackMain=id==="clear";
+      this.state.mark=null;
       this.state.waypoint = id === "clear" ? null : id;
       this.updateHud();
       this.persist(false);
       return id === "clear" ? "Misión principal seleccionada." : "Destino marcado.";
     }
+    if (name==="bandage") { this.heal(); return "Estado de heridas actualizado."; }
+    if (name==="reload") { const changed=reload(this.state);this.updateHud();this.persist(false);return changed?"Arma recargada.":"Cargador lleno o sin cartuchos."; }
     if (name === "eat") {
       const active: Survivor = activeSurvivor(this.state);
       if (consumeItem(active.inventory, "ration")) {

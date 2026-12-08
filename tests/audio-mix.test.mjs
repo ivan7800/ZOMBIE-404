@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MIX_DEFAULTS,clampAudio,normalizeMix,nextMusicMode,musicCue,stereoPan,effectVariant} from '../src/core/audioMix.mjs';
-test('old saves keep safe independent mix defaults',()=>{assert.deepEqual(normalizeMix(null),MIX_DEFAULTS);assert.deepEqual(normalizeMix({music:9,effects:-2,ambience:NaN}),{music:1,ambience:.8,effects:0});assert.deepEqual(normalizeMix({music:'0.3'}),MIX_DEFAULTS);});
+test('old saves keep safe independent mix defaults',()=>{assert.deepEqual(normalizeMix(null),MIX_DEFAULTS);assert.deepEqual(normalizeMix({music:9,effects:-2,ambience:NaN}),{music:1,ambience:.8,effects:0,infected:0,ui:.65});assert.deepEqual(normalizeMix({music:'0.3'}),MIX_DEFAULTS);});
 test('adaptive score has hysteresis and deterministic modes',()=>{assert.equal(nextMusicMode('valley',.7,false,false),'threat');assert.equal(nextMusicMode('threat',.45,false,false),'threat');assert.equal(nextMusicMode('threat',.2,false,false),'valley');assert.equal(nextMusicMode('valley',0,true,false),'shelter');assert.equal(nextMusicMode('shelter',0,true,true),'dread');});
 test('all original motifs are sparse, bounded, and repeat exactly',()=>{for(const mode of ['shelter','valley','dread','threat'])for(let i=-16;i<24;i++){const n=musicCue(mode,i);assert.ok(n.frequency===null||(n.frequency>=50&&n.frequency<=250));assert.ok(n.interval>n.duration&&n.volume>0&&n.volume<.05);assert.deepEqual(n,musicCue(mode,i+8));}assert.equal(musicCue('shelter',1).frequency,null);});
 test('position-based pan clamps safely',()=>{assert.equal(stereoPan(100,0,50),1);assert.equal(stereoPan(-100,0,50),-1);assert.equal(stereoPan(0,0,0),0);assert.equal(stereoPan(NaN,1),0);});

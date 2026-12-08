@@ -1,12 +1,14 @@
 import { soundRecipe } from "../core/atmosphere.mjs";
 import { clampAudio, normalizeMix, nextMusicMode, musicCue, effectVariant } from "../core/audioMix.mjs";
 import {MAX_VOICES,VOICE_RATE,synthVoice} from "../core/infectedVoice.mjs";
-type MixChannel = "music" | "ambience" | "effects";
+type MixChannel = "music" | "ambience" | "effects" | "infected" | "ui";
 type VoiceSpatial={gain:number;pan:number;cutoff:number};
 
 export class AudioDirector {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private infectedBus: GainNode | null = null;
+  private uiBus: GainNode | null = null;
   private effectsBus: GainNode | null = null;
   private ambienceBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
@@ -90,6 +92,8 @@ export class AudioDirector {
       );
     const ctx=this.context;
     if(ctx) {
+      this.infectedBus?.gain.setTargetAtTime(this.mix.infected,ctx.currentTime,.035);
+      this.uiBus?.gain.setTargetAtTime(this.mix.ui,ctx.currentTime,.035);
       this.effectsBus?.gain.setTargetAtTime(this.mix.effects,ctx.currentTime,.035);
       this.ambienceBus?.gain.setTargetAtTime(this.mix.ambience,ctx.currentTime,.1);
       this.musicBus?.gain.setTargetAtTime(this.mix.music,ctx.currentTime,.1);
@@ -107,6 +111,8 @@ export class AudioDirector {
         const compressor=context.createDynamicsCompressor();
         compressor.threshold.value=-16;compressor.knee.value=20;compressor.ratio.value=3;
         this.master.connect(compressor).connect(context.destination);
+        this.infectedBus=context.createGain();this.infectedBus.gain.value=this.mix.infected;this.infectedBus.connect(this.master);
+        this.uiBus=context.createGain();this.uiBus.gain.value=this.mix.ui;this.uiBus.connect(this.master);
         this.effectsBus=context.createGain();this.effectsBus.gain.value=this.mix.effects;this.effectsBus.connect(this.master);
         this.ambienceBus=context.createGain();this.ambienceBus.gain.value=this.mix.ambience;this.ambienceBus.connect(this.master);
         this.musicBus=context.createGain();this.musicBus.gain.value=this.mix.music;this.musicBus.connect(this.master);
@@ -208,8 +214,8 @@ export class AudioDirector {
   }
 
   infectedVoice(family:string,variant:number,spatial:VoiceSpatial) {
-    const ctx=this.context,bus=this.effectsBus;
-    if(!ctx||ctx.state!=="running"||!bus||!this.enabled||!this.playing||this.mix.effects<=0||!Number.isFinite(spatial?.gain)||spatial.gain<=0||this.voices.size>=MAX_VOICES)return;
+    const ctx=this.context,bus=this.infectedBus;
+    if(!ctx||ctx.state!=="running"||!bus||!this.enabled||!this.playing||this.mix.infected<=0||!Number.isFinite(spatial?.gain)||spatial.gain<=0||this.voices.size>=MAX_VOICES)return;
     const key=family+":"+variant;
     let buffer=this.voiceBuffers.get(key);
     if(!buffer){
@@ -261,15 +267,16 @@ export class AudioDirector {
 
   play(name: string, pan=0) {
     const ctx = this.context;
-    if (!this.enabled || !ctx || ctx.state !== "running" || !this.effectsBus)
+    const bus = name==="ui" ? this.uiBus : this.effectsBus;
+    if (!this.enabled || !ctx || ctx.state !== "running" || !bus)
       return;
     const variant=effectVariant(name),recipe=soundRecipe(variant.base);
     if(!recipe)return;
-    this.transient(ctx,this.effectsBus,name);
+    this.transient(ctx,bus,name);
     const oscillator=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
     const pitch=variant.pitch;
     const panner=typeof ctx.createStereoPanner==="function"?ctx.createStereoPanner():null;
-    if(panner){panner.pan.value=Math.max(-1,Math.min(1,Number.isFinite(pan)?pan:0));panner.connect(this.effectsBus);}
+    if(panner){panner.pan.value=Math.max(-1,Math.min(1,Number.isFinite(pan)?pan:0));panner.connect(bus);}
     oscillator.type = recipe.wave as OscillatorType;
     oscillator.frequency.setValueAtTime(recipe.start * pitch, now);
     oscillator.frequency.exponentialRampToValueAtTime(
@@ -282,7 +289,7 @@ export class AudioDirector {
       now + 0.012,
     );
     gain.gain.exponentialRampToValueAtTime(0.0001, now + recipe.duration);
-    oscillator.connect(gain).connect(panner??this.effectsBus);
+    oscillator.connect(gain).connect(panner??bus);
     oscillator.start(now);
     oscillator.stop(now + recipe.duration + 0.015);
     oscillator.onended = () => {

@@ -752,3 +752,10 @@ dialog {
 #lesson {border-top:1px solid #67654e;padding-top:.45rem;margin-top:.45rem;color:#dde8d3;line-height:1.4;max-width:37ch}
 #miniMap {position:absolute;width:100px;height:100px;right:16px;bottom:72px;border:1px solid #afa481;opacity:.91}
 @media (pointer:coarse),(max-width:700px) {#miniMap {width:64px;height:64px;right:8px;top:125px;bottom:auto} #lesson {font-size:.67rem}}
+
+.high-contrast .mission,.high-contrast .vitals,.high-contrast dialog,.high-contrast #message {background:#080e0c;color:#fff;border-color:#ebe9ce}
+.high-contrast #objective,.high-contrast #lesson,.high-contrast #bearing {color:#fff}
+
+#mapScroll {width:min(100%,364px);max-height:364px;margin:.6rem auto;overflow:auto}
+#mapScroll #fieldMap {width:100%;max-width:none;margin:0;cursor:crosshair}
+#mapTools small {display:block;margin:.5rem 0;color:var(--muted)}

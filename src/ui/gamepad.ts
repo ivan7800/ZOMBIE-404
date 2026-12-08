@@ -6,6 +6,7 @@ type Options = {
   sticks: {move:{x:number,y:number},aim:{x:number,y:number}};
   deadzone: () => number;
   isPlaying: () => boolean;
+  markActive: () => void;
   action: (name: string) => void;
   menuRoot: () => HTMLElement | null;
   back: () => void;
@@ -62,6 +63,7 @@ export function setupGamepad(options: Options) {
       if (!data.buttons.some(Boolean) && data.held.length === 0 && !move.x && !move.y && !aim.x && !aim.y) blockedUntilNeutral = false;
       return;
     }
+    if (move.x || move.y || aim.x || aim.y || data.buttons.some(Boolean)) options.markActive();
     if (root) {
       // Only one menu action per frame; modal changes must release the button.
       const cmd = data.menu[0];

@@ -17,6 +17,7 @@ export const PALETTES = Object.freeze({
   evacuacion: Object.freeze({floor:0x4c4944,alternate:0x3b3e3a,wall:0x77766c,fixture:0x686c64,accent:0xd88969})
 });
 export const SOUND_EVENTS = Object.freeze({
+ ui:Object.freeze({wave:"sine",start:425,end:330,duration:.06,volume:.035}),
  horn:Object.freeze({wave:'sawtooth',start:175,end:169,duration:.36,volume:.085}),
  radio:Object.freeze({wave:'triangle',start:680,end:890,duration:.12,volume:.035}),
  shot:Object.freeze({wave:'sawtooth',start:180,end:48,duration:.14,volume:.16}),
