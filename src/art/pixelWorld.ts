@@ -428,6 +428,25 @@ function fieldScene(p: Pixels, id: string, used: boolean) {
     shadow(p,7,49);p.slab(32,49,7,4,used?2:5,used?tin:cedar);
     p.poly(used?"#303b32":"#6c7557",[[24,43],[32,39],[41,43],[32,48]]);p.line("#898f6c",25,43,32,46);return;
   }
+  if(id==="cisterna"){
+    shadow(p,8,50);p.slab(32,49,12,6,used?8:12,used?tin:cedar);
+    p.slab(32,37,13,6,3,tin);p.line("#b9b08b",22,38,42,38,2);
+    p.line("#a6bcb0",24,42,39,42,used?1:2);
+    if(!used){p.box("#72978d",29,42,7,3);p.box(amber,39,45,2,2);}return;
+  }
+  if(id==="lluvia"){
+    shadow(p,9,50);p.slab(26,46,6,4,used?4:9,used?tin:cedar);
+    p.slab(38,47,5,4,used?3:7,used?tin:cedar);
+    p.line("#86968b",18,39,45,39,2);p.line("#657d74",43,39,43,47,2);
+    if(!used){p.box("#789b91",24,44,4,2);p.box("#789b91",36,45,4,2);p.line("#c0c6a1",21,34,19,37);}return;
+  }
+  if(id==="hogar"){
+    shadow(p,8,50);p.slab(32,48,13,6,used?7:13,used?tin:cedar);
+    p.poly(used?"#434d42":"#6f7659",[[18,42],[32,32],[46,42],[32,48]]);
+    p.line("#ad9c68",18,42,32,48);p.line("#87764c",32,48,46,42);
+    p.box("#313b35",28,40,7,8);p.box(used?"#59614d":amber,29,41,5,6);
+    if(!used){p.box("#789b91",37,44,4,3);p.box("#a28b60",21,45,4,2);}return;
+  }
   shadow(p, 10, 50);
   if (id === "caseta") {
     p.slab(32,50,10,5,14,cedar);
@@ -531,7 +550,7 @@ export function buildWorldAtlas(textures: Phaser.Textures.TextureManager) {
     entries.push([`detail:${kind}`,p=>roomDetail(p,kind)]);
   for (const kind of Object.keys(buildings))
     entries.push([`building:${kind}`, (p) => building(p, kind)]);
-  for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite","elisenda","miquel"])
+  for (const id of ["ambulancia","furgon","caseta","generador","autobus","torreta","escondite","elisenda","miquel","cisterna","lluvia","hogar"])
     for(const used of [false,true]) entries.push([`field:${id}:${Number(used)}`,p=>fieldScene(p,id,used)]);
   for(let v=0;v<4;v++) entries.push([`scrub:${v}`,p=>paintEnvironment(p,`scrub:${v}`)]);
   for (let v = 0; v < 3; v++) {

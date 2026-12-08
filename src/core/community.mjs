@@ -142,7 +142,8 @@ export function newCommunity() {
         alive: true,
       },
     ],
-    resources: { food: 6, medicine: 2, materials: 4, fuel: 2 },
+    resources: { food: 6, water: 6, medicine: 2, materials: 4, fuel: 2 },
+    dryDays: 0,
     facilities: Object.fromEntries(
       Object.keys(FACILITIES).map((id) => [id, 0]),
     ),
@@ -178,8 +179,9 @@ export function validCommunity(c) {
     Number.isFinite(c.morale) &&
     c.morale >= 0 &&
     c.morale <= 100 &&
-    Object.keys(newCommunity().resources).every(
-      (k) => Number.isInteger(c.resources?.[k]) && c.resources[k] >= 0,
+    Object.keys(newCommunity().resources).every((k) =>
+      k === "water" && (!Number.isInteger(c.resources?.[k]) || c.resources[k] < 0) ||
+      Number.isInteger(c.resources?.[k]) && c.resources[k] >= 0,
     ) &&
     Object.keys(FACILITIES).every(
       (k) =>
@@ -232,6 +234,8 @@ export function scavenge(c, id) {
   };
 }
 export function nextDay(c) {
+  if (!Number.isInteger(c.resources.water)) c.resources.water = 6;
+  if (!Number.isInteger(c.dryDays)) c.dryDays = 0;
   const living = c.survivors.filter((s) => s.alive);
   const {
     garden,
@@ -246,7 +250,11 @@ export function nextDay(c) {
     living.length - garden - Math.min(kitchen, Math.floor(living.length / 2)),
   );
   const shortage = Math.max(0, foodCost - c.resources.food);
+  const waterCost = Math.ceil(living.length / 2);
+  const waterShortage = Math.max(0, waterCost - c.resources.water);
   c.resources.food = Math.max(0, c.resources.food - foodCost);
+  c.resources.water = Math.max(0, c.resources.water - waterCost);
+  c.dryDays = waterShortage ? c.dryDays + 1 : 0;
   const powered = generator > 0 && c.resources.fuel > 0;
   if (powered) c.resources.fuel--;
   c.day++;
@@ -256,7 +264,7 @@ export function nextDay(c) {
     Math.min(
       100,
       c.morale +
-        (shortage ? -12 : 2) +
+        (shortage || waterShortage ? -12 : 2) +
         Number(!!barricades) +
         (powered ? generator * 2 : 0),
     ),
@@ -264,6 +272,7 @@ export function nextDay(c) {
   for (const survivor of living) {
     survivor.fatigue = Math.max(0, survivor.fatigue - 35 - bedroom * 10);
     if (shortage) survivor.hp = Math.max(1, survivor.hp - 8);
+    if (c.dryDays >= 2) survivor.hp = Math.max(1, survivor.hp - 5);
     if (
       infirmary &&
       c.resources.medicine > 0 &&
@@ -279,10 +288,10 @@ export function nextDay(c) {
     }
   }
   c.logs.push(
-    `Día ${c.day}: consumo ${foodCost} comida${shortage ? " · ESCASEZ" : ""}${powered ? " · generador en marcha" : ""}.`,
+    `Día ${c.day}: consumo ${foodCost} comida y ${waterCost} agua${shortage ? " · falta comida" : ""}${waterShortage ? " · falta agua" : ""}${powered ? " · generador en marcha" : ""}.`,
   );
-  const work=dailyPeople(c,shortage);
-  return { foodCost, shortage, work };
+  const work=dailyPeople(c,shortage||waterShortage);
+  return { foodCost, waterCost, shortage, waterShortage, dryDays:c.dryDays, work };
 }
 export function hurtActive(c, amount) {
   const s = c.survivors[c.active];

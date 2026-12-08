@@ -21,6 +21,7 @@ test("jobs require available facilities and reject active or dead survivor",()=>
 test("one daily garden bonus even with two workers; active cannot work",()=>{
  const c=newCommunity();c.facilities.garden=1;c.survivors.forEach(p=>p.job="garden");
  const summary=nextDay(c);assert.equal(summary.foodCost,2);assert.equal(summary.work.garden,1);assert.equal(c.resources.food,5);
+ assert.equal(c.survivors[1].xp,1);assert.ok(c.logs.some(log=>log.includes("Pau")));
  assert.equal(c.survivors[0].fatigue,0);assert.equal(c.survivors[1].fatigue,12);
 });
 test("scarcity increases stress and reduces trust and bonds; work pauses",()=>{

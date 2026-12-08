@@ -111,6 +111,8 @@ export function prepareRun(state) {
   state.requests=prepareRequests(state.requests);
   const legacy = state.version === 1;
   const c = validCommunity(state.community) ? state.community : newCommunity();
+  c.resources.water = int(c.resources.water, 0, 40, 6);
+  c.dryDays = int(c.dryDays, 0, 1000, 0);
   if (
     !validCommunity(state.community) &&
     Array.isArray(state.community?.survivors) && state.community.survivors.length > 0 &&

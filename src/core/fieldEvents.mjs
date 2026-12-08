@@ -68,7 +68,10 @@ fieldEvents.push(
 // Both options are explicit exchanges, not loud/quiet looting.
 fieldEvents.push(
   {id:"elisenda",x:26.5,y:16.5,name:"Elisenda · La sanitaria",detail:"Una superviviente pide una venda para curar a su compañero. Puede ofrecerte dos raciones a cambio de otra venda, o agradecerte la ayuda sin comerciar.",quiet:"Donar 1 venda · +6 moral",loud:"Cambiar 1 venda por 2 raciones",trade:{quiet:{cost:"bandage",count:1,morale:6},loud:{cost:"bandage",count:1,give:"ration",amount:2}}},
-  {id:"miquel",x:23.5,y:31.5,name:"Miquel · El ferroviario",detail:"Miquel conserva un pequeño depósito de combustible. Necesita comida o piezas para reparar su refugio.",quiet:"Cambiar 1 ración por 1 bidón",loud:"Cambiar 2 piezas por 2 bidones",trade:{quiet:{cost:"ration",count:1,give:"fuelcan",amount:1},loud:{cost:"scrap",count:2,give:"fuelcan",amount:2}}}
+  {id:"miquel",x:23.5,y:31.5,name:"Miquel · El ferroviario",detail:"Miquel conserva un pequeño depósito de combustible. Necesita comida o piezas para reparar su refugio.",quiet:"Cambiar 1 ración por 1 bidón",loud:"Cambiar 2 piezas por 2 bidones",trade:{quiet:{cost:"ration",count:1,give:"fuelcan",amount:1},loud:{cost:"scrap",count:2,give:"fuelcan",amount:2}}},
+  {id:"cisterna",x:24.5,y:12.5,name:"La cisterna de la cooperativa",detail:"El depósito está sellado. El agua clara ocupa dos bidones pequeños. La válvula oxidada podría abrir el conducto principal.",quiet:"Llenar una botella · 1 agua",loud:"Abrir la válvula · hasta 4 aguas",resource:"water",amount:4,noise:10},
+  {id:"lluvia",x:14.5,y:30.5,name:"Agua de lluvia",detail:"Unas garrafas limpias siguen bajo el alero. La canaleta principal está atascada de hojas.",quiet:"Recoger 1 agua",loud:"Desatascar la canaleta · hasta 3 aguas",resource:"water",amount:3,noise:7},
+  {id:"hogar",x:27.5,y:6.5,name:"La casa cerrada",detail:"Una nota en la cocina pide que nadie beba del pozo. En la despensa quedan alimentos secos y agua embotellada.",quiet:"Recoger 1 botella de agua",loud:"Buscar en la despensa · hasta 2 aguas",resource:"water",amount:2,noise:8}
 );
 function resolveTrade(state,event,loud){
   const offer=event.trade[loud?"loud":"quiet"];
@@ -112,6 +115,7 @@ export function resolveFieldEvent(state, id, loud) {
     ammo: "cartuchos",
     food: "raciones",
     fuel: "bidones",
+    water: "unidades de agua",
     materials: "piezas",
   };
   const message = `${event.name} · +${amount} ${units[event.resource]}.`;

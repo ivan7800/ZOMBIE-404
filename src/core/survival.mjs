@@ -6,11 +6,12 @@ export const ITEMS = {
   ration: { name: "Ración", weight: 2, max: 6 },
   ammo: { name: "Cartuchos", weight: 1, max: 20 },
   fuelcan: { name: "Bidón", weight: 3, max: 4 },
+  water: { name: "Agua", weight: 1, max: 8 },
 };
 export function inventoryFor(skill) {
   return {
     capacity: skill === "Exploradora" ? 18 : 14,
-    items: { bandage: 1, ration: 1, ammo: 4 },
+    items: { bandage: 1, ration: 1, ammo: 4, water: 0 },
   };
 }
 export function inventoryWeight(inv) {
